@@ -75,6 +75,32 @@
         .ax-row   { display:flex; align-items:center; gap:8px; margin-bottom:4px; }
         .ax-lbl   { width:26px; font-size:11px; }
         .ax-num   { width:52px; text-align:right; font-size:11px; }
+
+        /* ── 폰에서 쓸 수 있게 ────────────────────────────────
+           이 창은 실기기를 붙인 **폰에서** 보는 일이 많다. 11px 체크박스 7개가 붙어 있으면
+           손가락으로 못 고른다 — 필터를 칩 모양으로 키우고 버튼을 꽉 채운다. */
+        @media (max-width: 700px) {
+            #filters { gap: 6px; }
+            #filters label {
+                display: inline-flex; align-items: center; gap: 6px;
+                padding: 8px 10px; border: 1px solid var(--border-soft);
+                border-radius: 999px; font-size: 12px; line-height: 1;
+            }
+            #filters input[type="checkbox"] { width: 16px; height: 16px; margin: 0; }
+            #log { height: min(46vh, 420px); font-size: 12px; }
+            .ax-lbl { width: 24px; }
+            .ax-num { width: 46px; }
+            /* 로그 액션 버튼 — 한 줄에 억지로 넣지 말고 두 줄로 펴서 터치 크기를 지킨다 */
+            #log-actions { width: 100%; flex-wrap: wrap; }
+            #log-actions .btn { flex: 1 1 calc(50% - 4px); padding: 11px 8px; }
+            /* 연결·전송 버튼도 35px 로는 작다 */
+            .card .btn-sm { min-height: 42px; }
+            #m-cmd { min-height: 44px; }
+            /* 체크박스 13px → 손가락 크기로. 글자까지 눌리게 label 을 키운다 */
+            #b-relay { width: 20px; height: 20px; }
+            #b-relay + * , label:has(#b-relay) { font-size: 13px; }
+            label:has(#b-relay) { display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; }
+        }
     </style>
     <div class="card card-body mb-4">
         <div class="flex" style="justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:6px;">
@@ -119,11 +145,15 @@
                 <label class="mono" style="font-size:11px;"><input type="checkbox" data-f="err" checked> 오류</label>
                 <label class="mono" style="font-size:11px;"><input type="checkbox" data-f="info" checked> 정보</label>
             </div>
-            <div class="flex gap-2">
+            <div class="flex gap-2" id="log-actions">
                 <button id="b-pause" class="btn btn-ghost btn-sm">⏸ 멈춤</button>
                 <button id="b-clear" class="btn btn-ghost btn-sm">지우기</button>
                 <button id="b-copy" class="btn btn-secondary btn-sm">복사</button>
                 <button id="b-save" class="btn btn-secondary btn-sm">파일로 저장</button>
+                <%# 폰에서는 '파일로 저장' 이 끝이 아니다 — 다운로드 폴더에서 다시 찾아
+                    메신저로 올려야 한다. 공유 시트를 쓸 수 있으면 바로 보내게 한다.
+                    지원 안 하는 브라우저에서는 숨는다(아래 JS). %>
+                <button id="b-share" class="btn btn-primary btn-sm" hidden>📤 로그 보내기</button>
             </div>
         </div>
         <div id="log" class="mono" style="height:min(52vh,520px); overflow:auto; background:#000;
@@ -468,14 +498,44 @@
         catch (e) { $('b-copy').textContent = '복사 실패'; }
         setTimeout(function () { $('b-copy').textContent = '복사'; }, 1200);
     });
+    function logFileName() {
+        return 'device-log-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.txt';
+    }
     $('b-save').addEventListener('click', function () {
         var blob = new Blob([asText()], { type: 'text/plain;charset=utf-8' });
         var a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'device-log-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.txt';
+        a.download = logFileName();
+        // ⚠ 문서에 붙이지 않은 <a> 의 click() 은 일부 브라우저에서 무시된다 — 붙였다가 떼낸다
+        a.style.display = 'none';
+        document.body.appendChild(a);
         a.click();
-        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     });
+
+    // 공유 시트로 바로 보내기 — 폰에서 로그를 받는 쪽이 제일 자주 막히는 단계다.
+    // `canShare({files})` 까지 확인한다. share 는 있는데 파일은 못 보내는 브라우저가 있다.
+    (function () {
+        var bShare = $('b-share');
+        if (!bShare) return;
+        var canFiles = false;
+        try {
+            canFiles = !!(navigator.share && navigator.canShare &&
+                navigator.canShare({ files: [new File(['x'], 't.txt', { type: 'text/plain' })] }));
+        } catch (_) { canFiles = false; }
+        if (!canFiles) return;                       // hidden 유지
+        bShare.hidden = false;
+        bShare.addEventListener('click', async function () {
+            var f = new File([asText()], logFileName(), { type: 'text/plain' });
+            try {
+                await navigator.share({ files: [f], title: '기기 진단 로그' });
+            } catch (e) {
+                if (e && e.name === 'AbortError') return;      // 사용자가 공유를 닫은 것
+                bShare.textContent = '보내기 실패 — 파일로 저장을 쓰세요';
+                setTimeout(function () { bShare.textContent = '📤 로그 보내기'; }, 2500);
+            }
+        });
+    })();
 
     if (D && D.devLog) D.devLog('info', '진단 창 열림');
 })();

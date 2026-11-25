@@ -247,6 +247,7 @@
             portLabel:          state.portLabel,
             deviceInfo:         state.deviceInfo,   // 기기 응답 (있으면 통신 정상 = baud 맞음)
             lastError:          state.lastError,
+            blePickAll:         pickAllDefault(),   // 기기 선택창 기본 모드 (true=모든 기기)
             input:              getInputStatus(),   // 입력 기기 요약 (헤더 UI가 같이 그린다)
         };
     }
@@ -387,19 +388,54 @@
         await openSerialInternal(port);
     }
 
+    // ─── Bluetooth 기기 선택창 옵션 ─────────────────────────
+    //
+    // 🔴 이력을 알고 고쳐야 하는 자리다.
+    //   원래는 `filters: [{ services: [ble.service] }]` 였는데, 2026-09-20 작업자가 폰에서
+    //   `acceptAllDevices: true` 로 바꿨고 그 수정분을 그대로 반영했다(`ce9eff6`).
+    //   이유는 적혀 있지 않지만 거의 확실하다 — **서비스 UUID 필터는 기기가 광고 패킷에 그 UUID를
+    //   실을 때만 걸린다.** 펌웨어가 서비스를 광고하지 않으면 필터를 켠 순간 목록에서 **사라진다.**
+    //
+    //   그래서 필터를 그냥 되살리면 "알 수 없음 기기가 안 보여서 편해졌다"와 동시에
+    //   **작업자 기기가 안 보이는 회귀**가 난다. 우리는 그 기기의 광고 내용도 이름도 모른다.
+    //   → 기본은 필터(서비스 OR 알려진 이름 앞자리), **UI에 '모든 기기' 경로를 항상 남긴다.**
+    //     마지막으로 성공한 방식을 기억해 다음 연결의 기본값으로 쓴다(폰에서 탭 수를 줄인다).
+    const KEY_PICK_ALL = 'pulse_ble_pick_all';
+    const pickAllDefault = () => {
+        try { return localStorage.getItem(KEY_PICK_ALL) === '1'; } catch (_) { return false; }
+    };
+    const rememberPick = (all) => {
+        try { localStorage.setItem(KEY_PICK_ALL, all ? '1' : '0'); } catch (_) {}
+    };
+
+    function bleRequestOpts(ble, all) {
+        if (all) return { acceptAllDevices: true, optionalServices: [ble.service] };
+        const filters = [{ services: [ble.service] }];
+        const prefixes = (ble && ble.namePrefixes) || [];
+        for (let i = 0; i < prefixes.length; i++) filters.push({ namePrefix: prefixes[i] });
+        return { filters, optionalServices: [ble.service] };
+    }
+
+    /** 기기 선택창을 띄운다. all=true 면 '알 수 없음' 포함 전체 목록. */
+    async function pickBleDevice(ble, all, what) {
+        devLog('info', `${what} 기기 선택창 — ${all ? '모든 기기' : '서비스/이름 필터'}`,
+               all ? '알 수 없음 기기까지 보인다' : '안 보이면 모든 기기로 다시 시도');
+        const device = await navigator.bluetooth.requestDevice(bleRequestOpts(ble, all));
+        rememberPick(all);
+        return device;
+    }
+
     // ─── Bluetooth 연결 ─────────────────────────────────────
-    async function connectBluetooth() {
+    /** @param {{allDevices?: boolean}} [opts] allDevices=true 면 필터 없이 전체 목록 */
+    async function connectBluetooth(opts) {
         if (!('bluetooth' in navigator)) {
             throw new Error('Web Bluetooth 미지원 (Chrome Android, Chrome/Edge 데스크탑 필요)');
         }
         if (state.connected) return;
 
         const ble = drv().ble;
-        const device = await navigator.bluetooth.requestDevice({
-            //filters: [{ services: [ble.service] }],
-			acceptAllDevices: true,
-            optionalServices: [ble.service],
-        });
+        const all = opts && typeof opts.allDevices === 'boolean' ? opts.allDevices : pickAllDefault();
+        const device = await pickBleDevice(ble, all, '출력');
 
         // 디바이스 끊김 감지
         device.addEventListener('gattserverdisconnected', () => {
@@ -594,17 +630,16 @@
         if (!relayTimer) relayTimer = setTimeout(pumpRelay, 5);
     }
 
-    async function connectBluetoothInput() {
+    /** @param {{allDevices?: boolean}} [opts] allDevices=true 면 필터 없이 전체 목록 */
+    async function connectBluetoothInput(opts) {
         if (!('bluetooth' in navigator)) {
             throw new Error('Web Bluetooth 미지원 (Chrome Android, Chrome/Edge 데스크탑 필요)');
         }
         if (inState.connected) return;
 
         const ble = drv().ble;
-        const device = await navigator.bluetooth.requestDevice({
-            acceptAllDevices: true,
-            optionalServices: [ble.service],
-        });
+        const all = opts && typeof opts.allDevices === 'boolean' ? opts.allDevices : pickAllDefault();
+        const device = await pickBleDevice(ble, all, '입력');
 
         // ⚠ 출력과 **같은 기기**를 입력으로 붙이면 보낸 값이 그대로 되돌아와 무한 반복이 된다.
         //   (물리 액추에이터라 실제로 위험하다) 요청 자체가 '2대 연결' 이므로 막는다.

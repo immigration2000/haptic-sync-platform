@@ -71,4 +71,7 @@ window.__WATCH__ = { bjUserId: <%= bj.id %>, bjName: "<%= bj.stage_name %>", myN
 </script>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/vendor/simple-peer.min.js"></script>
+<script src="/js/core/view_preset.js?v=1"></script>
 <script src="/js/pages/watch.js?v=remoteguard"></script>
+<%# 시청자 표시 프리셋 — 받은 화면을 자기 화면에 맞게 보는 도구 (스트림은 안 건드린다) %>
+<script>window.PulseViewPreset && PulseViewPreset.attach(document.getElementById('bj-video'), { key: 'watch' });</script>

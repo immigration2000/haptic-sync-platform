@@ -12,11 +12,12 @@
  *   {
  *     id, name,
  *     serialBaud,                       // USB 시리얼 통신속도
- *     ble: { service, txChar, rxChar, write },
+ *     ble: { service, txChar, rxChar, write, namePrefixes },
  *                                       // txChar: 브라우저→기기 (write)
  *                                       // rxChar: 기기→브라우저 (notify). **생략 가능** —
  *                                       //   비우면 서비스 안에서 notify 되는 캐릭터리스틱을 자동 탐색
  *                                       // write: 'withoutResponse'|'withResponse'
+ *                                       // namePrefixes: 기기 선택창 필터용 이름 앞자리 (선택)
  *     init: [캐노니컬 명령...],          // 연결 직후 전송
  *     stop, idle,                       // 정지 명령 / 안전위치 명령 (캐노니컬)
  *     encode(cmd) -> Uint8Array,        // 캐노니컬 → 기기 바이트
@@ -65,6 +66,11 @@
             // 확정되면 여기 적는 쪽이 빠르고 확실하다. NUS 라면 6e400003-b5a3-f393-e0a9-e50e24dcca9e.
             rxChar:  null,
             write:   'withoutResponse',
+            /* 기기 선택창 필터용 이름 앞자리.
+             * 서비스 UUID 필터는 기기가 **광고 패킷에 그 UUID를 실을 때만** 걸린다.
+             * 광고하지 않는 펌웨어(우리 ESP32가 그럴 가능성이 높다)는 이름으로 잡는다.
+             * 둘 다 안 걸리면 UI의 '모든 기기 보기'로 넘어간다 — device.js `bleRequestOpts()` 주석 참고. */
+            namePrefixes: ['OSR', 'SR6', 'SR-6', 'TCODE', 'T-Code', 'PULSE', 'REALHAGE', 'ESP32', 'Haptic'],
         },
         init: ['D1', 'L050I500'],
         stop: 'DSTOP',

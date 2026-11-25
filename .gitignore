@@ -21,3 +21,6 @@ logs/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Claude Code 로컬 설정 (개인 설정·권한 — 공유 금지). launch.json 은 공유한다.
+.claude/settings.local.json

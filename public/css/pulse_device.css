@@ -64,6 +64,9 @@
     border-radius: 14px;
     padding: 20px;
     box-shadow: 0 16px 48px rgba(0,0,0,0.5);
+    /* 섹션이 늘어나면(입력 기기·진단 링크) 낮은 창에서 아래가 잘린다 — 넘치면 스크롤 */
+    max-height: calc(100vh - 90px);
+    overflow-y: auto;
     z-index: 9999;
     color: rgba(255,255,255,0.9);
     font-family: 'Noto Sans KR', sans-serif;
@@ -210,6 +213,80 @@
     color: #FFB8B8;
 }
 
-@media (max-width: 600px) {
-    .pulse-device-popover { width: calc(100vw - 24px); right: -100px; }
+/* 작은 보조 버튼 — '모든 기기 보기' 처럼 평소엔 눈에 안 띄어야 하지만
+   필요한 순간에 반드시 찾을 수 있어야 하는 것 */
+.pulse-btn-micro {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 7px;
+    border: 1px dashed rgba(255,255,255,0.16);
+    background: transparent;
+    color: rgba(255,255,255,0.5);
+    font-size: 11px;
+    cursor: pointer;
+    font-family: inherit;
+    margin-top: -4px;          /* 바로 위 연결 버튼에 붙여 '같은 묶음'으로 보이게 */
+}
+.pulse-btn-micro:hover:not(:disabled) { color: rgba(255,255,255,0.8); border-color: rgba(255,255,255,0.3); }
+.pulse-btn-micro:disabled { opacity: 0.3; cursor: not-allowed; }
+.pulse-btn-micro.pulse-on { border-style: solid; border-color: rgba(123,45,255,0.5); color: #C8B8FF; }
+
+.pulse-pop-link {
+    display: block;
+    padding: 10px 0 2px;
+    font-size: 12px;
+    color: var(--c-purple, #C8B8FF);
+}
+
+/* 바텀시트 전용 요소 — 데스크톱 팝오버에서는 숨긴다 */
+.pulse-sheet-head { display: none; }
+.pulse-sheet-ov {
+    position: fixed; inset: 0; background: rgba(0,0,0,.55);
+    opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 9998;
+    display: none;
+}
+
+/* ── 모바일: 팝오버를 바텀시트로 ──────────────────────────
+   말풍선(absolute, 320px, 오른쪽 정렬)은 좁은 화면에서 화면 밖으로 밀리고
+   스크롤도 안 돼서 아래쪽 내용(입력 기기·진단 링크)에 닿을 수 없었다.
+   바텀시트는 화면 폭을 그대로 쓰고 세로로 스크롤되며, 엄지로 닿는 위치에 온다. */
+@media (max-width: 900px) {
+    .pulse-device-popover {
+        position: fixed;
+        top: auto; right: 0; left: 0; bottom: 0;
+        width: auto;
+        max-height: 85vh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        border-radius: 18px 18px 0 0;
+        border-left: none; border-right: none; border-bottom: none;
+        padding: 6px 18px calc(22px + env(safe-area-inset-bottom));
+        z-index: 9999;
+        box-shadow: 0 -12px 40px rgba(0,0,0,0.6);
+    }
+    .pulse-pop-arrow { display: none; }
+    .pulse-sheet-ov { display: block; }
+    .pulse-sheet-ov.open { opacity: 1; pointer-events: auto; }
+
+    .pulse-sheet-head {
+        display: flex; align-items: center; justify-content: center;
+        position: relative; height: 30px; margin-bottom: 4px;
+    }
+    .pulse-sheet-grip { width: 42px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.25); }
+    .pulse-sheet-x {
+        position: absolute; right: -8px; top: -8px;
+        background: none; border: none; color: rgba(255,255,255,0.6);
+        font-size: 26px; line-height: 1; cursor: pointer;
+        min-width: 44px; min-height: 44px;      /* 손가락으로 닫을 수 있는 크기 */
+    }
+
+    /* 터치 목표를 키운다 — 44px 미만은 손가락으로 자주 놓친다 */
+    .pulse-btn-primary, .pulse-btn-secondary, .pulse-btn-ghost { padding: 14px 20px; font-size: 14px; }
+    .pulse-btn-micro { padding: 10px; font-size: 12px; }
+    .pulse-pop-row { font-size: 14px; }
+    .pulse-v { font-size: 13px; }
+    .pulse-pop-link { padding: 14px 0 4px; font-size: 14px; }
+    /* 체크박스는 기본 크기가 너무 작다 */
+    #pulse-in-relay { width: 20px; height: 20px; vertical-align: -4px; }
 }
