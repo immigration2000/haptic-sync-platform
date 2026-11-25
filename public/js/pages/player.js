@@ -53,6 +53,10 @@
         const btn = document.getElementById('vr-adjust');
         const p = vr.getParams();
         const box = document.createElement('div');
+        // 모바일에서는 이 패널을 화면 아래 시트로 바꾼다 — 클래스를 붙여 CSS 가 잡을 수 있게 한다.
+        // (인라인 스타일이라 CSS 쪽에서 !important 로 덮는다. 영상 박스보다 패널이 커서
+        //  `.vr-stage` 의 overflow:hidden 에 잘렸다 — 2026-11-25)
+        box.className = 'vr-adjust-panel';
         box.style.cssText = 'position:absolute;right:12px;bottom:60px;z-index:6;background:rgba(18,12,28,.96);border:1px solid #7B2DFF;border-radius:10px;padding:12px 14px;width:250px;font:12px/1.5 system-ui,monospace;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.5);display:none';
         const row = (label, id, min, max, step, val) =>
             `<div style="margin:7px 0">
@@ -303,12 +307,19 @@
             el.addEventListener('mousedown', start);
             el.addEventListener('touchstart', start, { passive: false });
         });
-        vRange.addEventListener('mousedown', (e) => {          // 트랙 클릭 → 가까운 손잡이 이동
+        // 트랙을 누르면 가까운 손잡이가 거기로 온다.
+        // ⚠ 전엔 `mousedown` 만 있어서 **폰에서는 트랙을 눌러도 아무 일도 없었다.**
+        //   손잡이를 정확히 잡아 끄는 것만 됐는데, 18px 짜리를 손가락으로 집는 건 어렵다.
+        const trackPress = (e) => {
             if (e.target === vThumbMin || e.target === vThumbMax) return;
-            const v = valueAt(e.clientY);
+            const y = e.touches ? e.touches[0].clientY : e.clientY;
+            const v = valueAt(y);
             dragging = Math.abs(v - stroke.outMin) <= Math.abs(v - stroke.outMax) ? 'min' : 'max';
+            e.preventDefault();          // 터치: 눌러서 그대로 끌 수 있게 스크롤을 막는다
             apply(dragging, v);
-        });
+        };
+        vRange.addEventListener('mousedown', trackPress);
+        vRange.addEventListener('touchstart', trackPress, { passive: false });
         document.addEventListener('mousemove', onMove);
         document.addEventListener('touchmove', onMove, { passive: false });
         document.addEventListener('mouseup', () => { dragging = null; });

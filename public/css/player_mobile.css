@@ -1,0 +1,110 @@
+/* 영상 플레이어(VOD·VR) 모바일 조작성 (2026-11-25)
+ *
+ * 짝 파일: `live_mobile.css` (라이브·통화 화면). 둘 다 ≤900px 에서만 작동하고
+ * 공용 클래스(`.live-sticky` 등)는 live_mobile.css 에 있다 — 여기선 플레이어 전용만 다룬다.
+ *
+ * 🔴 제일 큰 문제였던 것: **VR 컨트롤바가 `:hover` 로만 나타났다.**
+ *   `player.ejs` 의 `.vr-stage:hover .vr-controls { opacity: 1 }` 이 전부라,
+ *   **hover 가 없는 터치 기기에서는 재생·탐색·음소거·전체화면에 닿을 방법이 아예 없었다.**
+ *   캔버스 탭(재생/일시정지)만 됐다. 폰에서 VR 영상을 '보기만' 할 수 있었던 셈이다.
+ *
+ * 조건을 `(hover: none)` **과** `(max-width: 900px)` 둘 다로 잡는다.
+ *   · `hover: none` 이 정확한 기준이지만, hover 를 잘못 보고하는 안드로이드 기기가 있다
+ *   · 폭 조건만 쓰면 터치 노트북(넓은 화면 + 터치)이 빠진다
+ *   둘 중 하나만 맞아도 적용 — 마우스로 창을 좁힌 경우에 컨트롤이 보이는 건 해가 없다.
+ */
+
+@media (hover: none), (max-width: 900px) {
+
+/* ─── VR 컨트롤바를 **항상** 보이게 ─────────────────────────────
+   ⚠ `!important` 가 필요하다 — 이 규칙의 원본이 `player.ejs` 안의 `<style>` 에 있고,
+   express-ejs-layouts 의 extractStyles 가 그 블록을 `<head>` 의 **스타일시트 링크 뒤에**
+   넣기 때문에 특이도가 같으면 뷰 쪽이 이긴다. (RULES R-9 ④) */
+.vr-controls {
+    opacity: 1 !important;
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom)) !important;
+    gap: 2px !important;
+    flex-wrap: wrap;
+}
+
+/* 버튼을 손가락 크기로. 18px 글자에 padding 2px 면 실제 목표가 22px 밖에 안 됐다.
+   화면을 덜 가리려고 높이는 42px 로 잡는다(권장 44 에 근접하면서 두 줄 총합을 줄인다). */
+.vr-ctrl-btn {
+    min-width: 42px;
+    min-height: 42px;
+    font-size: 19px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+}
+.vr-ctrl-btn:active { background: rgba(255,255,255,.18); }
+
+/* 탐색 막대 — 4px 짜리는 손가락으로 못 잡는다.
+   버튼 줄 **아래 한 줄을 통째로** 쓴다. 같은 줄에 끼우면 375px 에서 60px 도 안 남는다. */
+.vr-seek {
+    height: 24px !important;
+    flex: 1 1 100%;
+    order: 10;
+    margin: 0;
+}
+.vr-time { font-size: 12px !important; min-width: 0 !important; margin-left: auto; }
+
+/* ─── 화면 조절(⚙) 패널 ────────────────────────────────────────
+   🔴 이 패널은 영상 박스 안에 절대 배치돼 있는데, 폰에서는 **영상보다 패널이 더 크다**
+   (영상 211px · 패널 약 220px). `.vr-stage { overflow: hidden }` 이라 위쪽이 잘려
+   '확대'·'직선 보정' 슬라이더에 아예 닿을 수 없었다.
+   → 화면 아래 시트로 바꾼다. `fixed` 는 overflow 에 잘리지 않는다(조상에 transform 이
+   없을 때 — 확인함, RULES R-9). 인라인 스타일을 덮어야 하므로 `!important` 가 필요하다. */
+.vr-adjust-panel {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(60px + env(safe-area-inset-bottom)) !important;
+    top: auto !important;
+    width: auto !important;
+    max-height: 60vh;
+    overflow-y: auto;
+    z-index: 70 !important;
+}
+/* 패널 안 슬라이더도 손가락 크기로 */
+.vr-adjust-panel input[type="range"] { height: 32px; }
+.vr-adjust-panel #tn-reset { min-height: 44px; }
+.vr-adjust-panel #vr-adj-close { min-width: 44px; min-height: 44px; font-size: 20px !important; }
+
+/* ─── 속도·볼륨 한 줄 ────────────────────────────────────────── */
+#pl-rate { padding: 10px 12px !important; font-size: 14px !important; min-height: 44px; }
+#pl-vol  { height: 32px; width: 100% !important; flex: 1 1 140px; }
+#pl-vol-val { font-size: 13px; }
+
+/* ─── 스트로크 제어 — 세로 이중 손잡이 ──────────────────────────
+   손잡이는 18px 로 보이는 게 맞다(눈금과 맞춰 그린 것이라 키우면 어긋난다).
+   **보이는 크기는 두고 닿는 범위만** 투명 레이어로 넓힌다 → 유효 목표 44px. */
+.v-thumb::after {
+    content: '';
+    position: absolute;
+    inset: -13px;
+    border-radius: 50%;
+}
+/* 트랙도 같이 — 가늘어서 빗나간다 */
+.v-range { width: 26px; }
+
+.stroke-ctl { padding: 10px 12px; }
+.stroke-ctl input[type=range] { height: 32px; }
+.stroke-ctl-val { font-size: 13px; }
+#expand-toggle { transform: scale(1.15); transform-origin: left center; }
+#stroke-reset { min-height: 40px; }
+
+/* ─── 사이드 패널을 쓰는 순서로 ────────────────────────────────
+   DOM 은 그대로 두고 order 로만 바꾼다 (live_mobile.css 와 같은 방식).
+   플레이어에서 손이 가는 것은 **스트로크 제어**다. 전엔 세 번째였다. */
+.player-side { display: flex; flex-direction: column; }
+.panel-stroke  { order: 1; }
+.panel-device  { order: 2; }
+.panel-funscript { order: 3; }
+.panel-withbj  { order: 4; }
+
+/* 미리보기 막대 + 세로 슬라이더 묶음이 좁은 화면에서 붙어 보인다 */
+.stroke-box { gap: 26px !important; }
+
+}

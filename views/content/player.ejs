@@ -2,7 +2,7 @@
     <div class="player-wrap">
         <div>
             <% if (item.type === 'vr') { %>
-            <div class="player-video vr-stage" id="vr-stage">
+            <div class="player-video vr-stage live-sticky" id="vr-stage">
                 <!-- 원본 VR 영상: 텍스처·오디오·funscript 타이밍 소스 (캔버스 뒤) -->
                 <video id="player-video" autoplay muted playsinline
                        src="<%= item.video_path %>"
@@ -20,7 +20,7 @@
                 </div>
             </div>
             <% } else { %>
-            <div class="player-video">
+            <div class="player-video live-sticky">
                 <video id="player-video" controls autoplay muted playsinline
                        src="<%= item.video_path %>"
                        poster="<%= item.thumbnail_path || '' %>"></video>
@@ -60,21 +60,21 @@
         </div>
 
         <aside class="player-side">
-            <div class="panel">
+            <div class="panel panel-withbj">
                 <div class="panel-title">스트리머와 함께</div>
                 <p class="text-dim mb-3" style="font-size:13px;">스트리머와 통화하면서 영상을 함께 볼 수 있습니다. 통화 중 스트리머가 영상을 틀어주고 디바이스도 조작합니다.</p>
                 <a href="/bj" class="btn btn-secondary btn-block">🎙 스트리머 통화하기 →</a>
             </div>
-            <div class="panel">
+            <div class="panel panel-device">
                 <div class="panel-title">DEVICE STATUS</div>
                 <div id="player-dev-status" class="text-dim" style="font-size: 13px;">
                     <span class="text-faint">우상단 메뉴에서 디바이스를 연결하세요.</span>
                 </div>
             </div>
-            <div class="panel">
+            <div class="panel panel-stroke">
                 <div class="panel-title">스트로크 제어 (L0)</div>
 
-                <div style="display:flex; gap:18px; align-items:flex-start; justify-content:center;">
+                <div class="stroke-box" style="display:flex; gap:18px; align-items:flex-start; justify-content:center;">
 
                     <!-- 실제 움직임 범위 미리보기 -->
                     <div style="display:flex; gap:6px; height:200px;">
@@ -153,7 +153,7 @@
                 <input type="range" id="out-min-slider" min="0" max="100" step="1" value="0" style="display:none;">
                 <input type="range" id="out-max-slider" min="0" max="100" step="1" value="100" style="display:none;">
             </div>
-            <div class="panel">
+            <div class="panel panel-funscript">
                 <div class="panel-title">FUNSCRIPT</div>
                 <div class="text-dim mono" style="font-size: 12px;">
                     <div>파일: <span id="fs-file" class="text-faint"><%= item.script_path || '없음' %></span></div>
@@ -197,4 +197,4 @@ window.__PLAYER__ = {
 };
 </script>
 <% if (item.type === 'vr') { %><script src="/js/core/vr_reproject.js?v=7"></script><% } %>
-<script src="/js/pages/player.js?v=ratevol"></script>
+<script src="/js/pages/player.js?v=mtouch"></script>
