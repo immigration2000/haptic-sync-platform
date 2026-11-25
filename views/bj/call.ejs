@@ -2,7 +2,7 @@
     <!-- 세션 룸: 영상 영역(스트리머가 틀면 표시) + 통화 사이드 -->
     <div class="session-room">
         <!-- 좌측: 영상 (영상 모드일 때만) / 통화 전용일 땐 스트리머 아바타 -->
-        <div class="session-stage">
+        <div class="session-stage live-sticky">
             <div id="session-call-view" class="session-callview">
                 <div class="bj-thumb session-avatar"><%= (bj.stage_name || '?').replace(/^BJ-?/,'').charAt(0) %></div>
                 <h1 class="player-title" style="margin-top: var(--sp-4);"><%= bj.stage_name %></h1>
@@ -59,10 +59,12 @@
                     <p class="text-faint mt-2" style="font-size:11px;">스트리머가 제공하는 옵션 중 선택하세요. 화면 전환·제어는 스트리머가 진행합니다.</p>
                 </div>
 
-                <div class="flex gap-3 mt-5" id="call-actions-start">
+                <%# 모바일에서는 이 두 줄이 화면 아래 고정된다 (live_mobile.css .live-actionbar) —
+    전엔 "통화 시작" 이 y=789 로 첫 화면 끝에 걸려 스크롤해야 찾았다. %>
+                <div class="flex gap-3 mt-5 live-actionbar" id="call-actions-start">
                     <button id="btn-start" class="btn btn-primary btn-lg btn-block">통화 시작</button>
                 </div>
-                <div class="flex gap-2 mt-5 hidden" id="call-actions-live">
+                <div class="flex gap-2 mt-5 hidden live-actionbar" id="call-actions-live">
                     <button id="btn-mic" class="btn btn-secondary" style="flex:1;">🎤 마이크</button>
                     <button id="btn-cam" class="btn btn-secondary" style="flex:1;" disabled title="연결되면 켤 수 있습니다">📷 카메라</button>
                     <button id="btn-hangup" class="btn btn-ghost" style="flex:1; background: rgba(255,80,80,0.1); border-color: rgba(255,80,80,0.4); color: #FFB8B8;">종료</button>

@@ -289,6 +289,9 @@
 @media (max-width: 1100px) { .player-wrap { grid-template-columns: 1fr; } }
 
 .player-video {
+    /* 내 캠 PiP·표시 프리셋 막대의 기준. 전엔 live_priv.ejs 가 인라인으로 걸었는데
+       인라인은 미디어쿼리가 못 이겨서 모바일 sticky 로 바꿀 수 없었다 (2026-11-25). */
+    position: relative;
     background: #000;
     border-radius: var(--rad-md);
     overflow: hidden;
@@ -648,12 +651,22 @@
 .v-sep { opacity: .6; padding: 0 1px; }
 
 
+/* ── 방송 송출 (broadcast.ejs) — 좌: 송출 화면 / 우: 채팅·제어 ──────────
+   ⚠ 전엔 이 값이 뷰의 **인라인 스타일**에 있었다. 인라인은 미디어쿼리가 못 이겨서
+   좁은 화면에서 2열이 유지돼 가로로 넘쳤다(2026-11-25). 클래스로 내려야 접힌다.
+   minmax(0,1fr) — `1fr` 은 min-content 바닥이 있어 자손이 넓으면 트랙이 안 줄어든다. */
+.bc-grid { grid-template-columns: minmax(0, 1fr) 360px; }
+@media (max-width: 1000px) { .bc-grid { grid-template-columns: minmax(0, 1fr); } }
+
 /* ── 스트리머 콘솔 — 좌우 꽉 채움, 컨트롤(좌) / 화면(우) ─────────────────
    화면(stage)은 두 상자(내 화면 · 상대 화면)를 data-layout 하나로 세 가지 배치한다.
    상자 id 는 JS 가 .hidden 을 토글하는 데 쓰므로 바꾸지 않는다. */
 .console-wide { max-width: none; }
 .console-grid { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
-@media (max-width: 1100px) { .console-grid { grid-template-columns: 1fr; } }
+/* ⚠ `1fr` 은 `minmax(auto, 1fr)` 이라 **min-content 바닥**이 있다. stage 의
+   aspect-ratio+min-height 가 최소 너비 427px 를 만들어 좁은 화면에서 트랙이 화면 밖으로
+   밀렸다(2026-11-25, 375px 에서 가로 102px 넘침). minmax(0,1fr) 이어야 줄어든다. */
+@media (max-width: 1100px) { .console-grid { grid-template-columns: minmax(0, 1fr); } }
 
 .stage { position: relative; background: #000; border-radius: var(--rad-md); overflow: hidden;
          aspect-ratio: 16 / 9; min-height: 240px; }

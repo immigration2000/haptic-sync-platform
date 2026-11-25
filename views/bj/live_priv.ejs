@@ -1,7 +1,8 @@
 <section class="container">
     <div class="player-wrap">
         <div>
-            <div class="player-video" style="position: relative;">
+            <%# position:relative 는 pages.css 로 내렸다 — 인라인으로 두면 모바일에서 sticky 로 못 바꾼다 %>
+            <div class="player-video live-sticky">
                 <video id="bj-video" autoplay playsinline style="width:100%; aspect-ratio: 16/9; background: #000;"></video>
                 <!-- 사용자 자신 카메라(작게, 우하단) -->
                 <video id="my-video" autoplay playsinline muted style="position:absolute; bottom:16px; right:16px; width:160px; aspect-ratio: 4/3; background:#000; border:2px solid rgba(255,255,255,0.2); border-radius:8px; display:none;"></video>
@@ -17,7 +18,7 @@
         </div>
 
         <aside class="player-side">
-            <div class="panel">
+            <div class="panel panel-status">
                 <div class="panel-title">SESSION</div>
                 <div id="lp-state" class="text-dim mb-3" style="font-size: 13px;">스트리머 호출 중…</div>
                 <div class="mono text-faint" style="font-size: 12px; display: grid; grid-template-columns: 100px 1fr; gap: 6px 12px;">
@@ -26,14 +27,15 @@
                     <span>예상 차감</span><span id="lp-charge">0 Rb</span>
                     <span>수신</span><span id="lp-recv">0 cmd</span>
                 </div>
-                <div id="lp-actions" class="flex gap-2 mt-4 hidden">
+                <%# 모바일에서는 이 줄이 화면 아래 고정된다 (live_mobile.css .live-actionbar) %>
+                <div id="lp-actions" class="flex gap-2 mt-4 hidden live-actionbar">
                     <button id="btn-mic" class="btn btn-secondary btn-sm" style="flex:1;">🎤</button>
                     <button id="btn-cam" class="btn btn-secondary btn-sm" style="flex:1;">📹 내 카메라</button>
                     <button id="btn-hangup" class="btn btn-ghost btn-sm" style="flex:1; color:#FFB8B8; border-color:rgba(255,80,80,0.4);">종료</button>
                 </div>
             </div>
 
-            <div class="panel">
+            <div class="panel panel-device">
                 <div class="panel-title">DEVICE</div>
                 <div id="player-dev-status" class="text-dim" style="font-size: 13px;"><span class="text-faint">우상단 메뉴에서 디바이스 연결</span></div>
             </div>

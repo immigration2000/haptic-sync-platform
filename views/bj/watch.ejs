@@ -1,7 +1,7 @@
 <section class="container">
     <div class="player-wrap">
         <div>
-            <div class="player-video">
+            <div class="player-video live-sticky">
                 <video id="bj-video" autoplay playsinline style="width:100%; aspect-ratio: 16/9; background: #000;"></video>
                 <div id="w-voice-ph" style="display:none;width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,rgba(255,45,94,.18),rgba(123,45,255,.18));align-items:center;justify-content:center;flex-direction:column;gap:12px;">
                     <div style="width:96px;height:96px;border-radius:50%;background:var(--gradient-main);display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:700;">
@@ -22,7 +22,7 @@
         </div>
 
         <aside class="player-side">
-            <div class="panel">
+            <div class="panel panel-status">
                 <div class="panel-title">LIVE STATUS</div>
                 <div id="w-state" class="text-dim mb-3" style="font-size: 13px;">방송 합류 중…</div>
                 <div class="mono text-faint" style="font-size: 12px; display: grid; grid-template-columns: 100px 1fr; gap: 6px 12px;">
@@ -35,13 +35,13 @@
                 </div>
             </div>
 
-            <div class="panel">
+            <div class="panel panel-device">
                 <div class="panel-title">디바이스</div>
                 <div id="w-dev-status" class="text-dim" style="font-size: 13px;">우상단 메뉴에서 디바이스를 연결하면 스트리머의 실시간 제어를 받습니다.</div>
                 <div class="mono text-faint" style="font-size: 11px; margin-top: 8px;">스트리머 제어 수신 <span id="w-dev-recv">0</span> cmd</div>
             </div>
 
-            <div class="panel">
+            <div class="panel panel-donate">
                 <div class="panel-title">💎 후원</div>
                 <p class="text-faint" style="font-size:11px;margin-bottom:8px;">입장은 무료입니다. 마음에 들면 스트리머를 후원해보세요.</p>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
@@ -54,7 +54,7 @@
                 <div id="donate-state" class="text-faint" style="font-size:11px;margin-top:6px;min-height:16px;"></div>
             </div>
 
-            <div class="panel">
+            <div class="panel panel-chat">
                 <div class="panel-title">CHAT</div>
                 <div id="chat-log" style="height:240px; overflow-y:auto; background:var(--bg-0); border:1px solid var(--border-soft); border-radius:8px; padding:10px; font-size:12px;"></div>
                 <div class="flex gap-2 mt-3">

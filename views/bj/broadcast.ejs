@@ -7,7 +7,10 @@
         </div>
     </div>
 
-    <div class="grid grid-2 mb-6" style="grid-template-columns: 1fr 360px;">
+    <%# ⚠ 전엔 여기에 인라인 `grid-template-columns: 1fr 360px` 이 있었다.
+    인라인 스타일은 미디어쿼리가 못 이겨서 375px 화면에서 **가로로 312px 넘쳤다.**
+    클래스로 내려 모바일에서 1열이 되게 한다 (pages.css .bc-grid / live_mobile.css). %>
+    <div class="grid grid-2 mb-6 bc-grid">
         <div>
             <div class="card card-body mb-4">
                 <div class="panel-title">PREVIEW</div>

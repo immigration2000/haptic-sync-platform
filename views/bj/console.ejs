@@ -124,7 +124,11 @@
                     </div>
                 </div>
 
-                <div class="stage" id="stage" data-layout="them">
+                <%# ⚠ 여기엔 live-bleed / live-sticky 를 쓰지 않는다.
+    이 화면은 `.card` 안에 있고 `.card` 는 `overflow: hidden` 이라 화면 폭까지 늘리면
+    **양옆이 잘린다**(2026-11-25 실제로 29px 씩 잘렸다). 고정도 카드 높이만큼만 된다.
+    모바일에서는 '순서를 맨 앞으로' 만 적용한다 (live_mobile.css). %>
+            <div class="stage" id="stage" data-layout="them">
                     <!-- 내 화면: 캠 또는 함께보기 영상 (모드에 따라 JS 가 보이게 함) -->
                     <div id="cowatch-panel" class="stage-box hidden">
                         <video id="cowatch-video" muted playsinline></video>

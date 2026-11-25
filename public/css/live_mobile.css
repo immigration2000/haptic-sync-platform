@@ -1,0 +1,154 @@
+/* 라이브·통화 화면 모바일 레이아웃 (2026-11-25)
+ *
+ * 왜 따로 있는가:
+ *   라이브/통화 화면은 데스크톱 기준으로 **영상(좌) + 사이드 패널(우)** 2단이다.
+ *   좁은 화면에서 2단이 1단으로 접히면 순서가 그대로 세로로 쌓여서
+ *     · 영상이 327×184 로 작게 박히고 (측면 여백 48px 를 그대로 먹는다)
+ *     · 실제로 쓰는 것(채팅·통화 시작·송출 화면)이 **1000px 아래**로 내려간다
+ *   폰에서 라이브를 보는 사람은 거의 전부 '영상 + 채팅' 만 쓴다. 그 둘을 위로 올린다.
+ *
+ * 규칙 세 개로만 움직인다:
+ *   ① 영상은 **화면 폭 끝까지**, 스크롤해도 위에 **붙어 있다**
+ *   ② 사이드 패널은 **쓰는 순서**로 재배열한다 (DOM 순서는 건드리지 않는다 — JS 가 id 로 찾는다)
+ *   ③ 주 행동(통화 시작 / 통화 중 조작)은 **화면 아래 고정**한다
+ *
+ * ⚠ 중단점은 900px — 햄버거·하단 탭바가 나타나는 지점과 같다(components.css).
+ *   레이아웃 전환 지점을 둘로 쪼개면 그 사이 폭에서 어긋난다.
+ */
+
+@media (max-width: 900px) {
+
+/* ─── ① 영상: 화면 폭 끝까지 + 상단 고정 ────────────────────────
+   .container 의 좌우 패딩(var(--sp-5))을 빠져나온다. transform 대신 음수 마진을 쓴다 —
+   transform 은 자손 position:fixed 의 컨테이닝 블록이 돼 버린다(RULES R-9).
+   top:64px = 헤더 높이(.header-inner, components.css). 헤더는 sticky 라 그 아래에 붙인다. */
+/* 화면 폭 끝까지만 (고정은 안 함).
+   ⚠ `overflow: hidden` 인 조상(예: `.card`) 안에서는 쓰면 안 된다 — 넘친 만큼 **잘린다.**
+   콘솔의 송출 화면이 카드 안이라 이 클래스를 뺐다. */
+.live-bleed, .live-sticky {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    border-radius: 0 !important;
+}
+/* 상단 고정까지.
+   ⚠ `!important` 가 필요하다 — express-ejs-layouts 의 extractStyles 가 뷰의 `<style>` 블록을
+   `<head>` 의 **스타일시트 링크 뒤에** 넣는다(layout.ejs). 그래서 call.ejs 안의
+   `.session-stage { position: relative }` 가 이 파일을 이긴다. 특이도가 같으면 나중 것이 이긴다. */
+.live-sticky {
+    position: sticky !important;
+    top: 64px;
+    z-index: 5;
+}
+/* 영상 위에 겹쳐 그리는 것들(표시 프리셋 막대·배지)이 잘리지 않게 */
+.live-sticky > .vp-bar { z-index: 6; }
+
+/* 🔴 sticky 는 **부모 박스 안에서만** 붙어 있는다.
+   watch/live_priv 는 `<div>` 하나가 영상+제목만 감싸고 사이드 패널은 그 div 의 **형제**다.
+   그대로 두면 그 div(약 300px)를 지나는 순간 영상이 같이 올라가 버린다 — 실제로 그랬다.
+   `display: contents` 로 그 div 의 박스를 없애면 영상·제목이 `.player-wrap` 의 직계 자식이
+   되고, sticky 의 기준이 **페이지 전체 높이인 그리드**가 된다. (클래스 없는 순수 래퍼라 안전하다) */
+.player-wrap > div:not([class]) { display: contents; }
+
+/* 영상 바로 아래 제목 블록은 폰에서 공간을 많이 먹는다 — 줄인다 */
+.player-wrap { padding-top: 0; gap: var(--sp-3); }
+.player-info { padding: var(--sp-3) 0 0; }
+.player-title { font-size: 18px; }
+
+/* ─── ② 사이드 패널을 쓰는 순서로 ──────────────────────────────
+   DOM 순서는 그대로 두고 order 로만 바꾼다. JS 가 getElementById 로 찾으므로 안전하다. */
+.player-side { display: flex; flex-direction: column; }
+.player-side .panel { margin-bottom: var(--sp-3); }
+.panel-chat   { order: 1; }
+.panel-donate { order: 2; }
+.panel-status { order: 3; }
+.panel-device { order: 4; }
+
+/* 채팅은 폰에서 '남는 높이' 를 쓰는 게 맞다. 240px 고정은 너무 낮다. */
+.panel-chat #chat-log { height: min(46vh, 380px) !important; font-size: 13px; }
+/* 입력은 손가락 크기로 */
+.panel-chat #chat-input,
+.panel-donate #donate-msg { padding: 12px 12px !important; font-size: 14px !important; }
+.panel-chat #chat-send { min-height: 44px; }
+.panel-donate .donate-amt { min-height: 42px; flex: 1 1 calc(50% - 6px); }
+
+/* ─── ③ 주 행동은 화면 아래 고정 ───────────────────────────────
+   통화 시작·종료·마이크·카메라는 스크롤 위치와 무관하게 닿아야 한다.
+   하단 탭바(60px) 위에 올린다. sticky 라 부모 안에서만 떠 있어 다른 화면을 가리지 않는다. */
+/* ⚠ `position: sticky; bottom:` 로는 안 된다 — 실제로 안 붙었다.
+   sticky-bottom 은 **컨테이닝 블록이 화면 아래로 더 뻗어 있을 때만** 작동한다.
+   이 막대 뒤에 오는 것들(카메라 설정·기기 제어 패널)은 평소 `hidden` 이라 카드가 막대에서
+   끝나 버린다 → 붙을 구간이 0 이 되어 그냥 같이 스크롤됐다.
+   그래서 `fixed` 를 쓴다. 조상에 transform·filter·backdrop-filter 가 없는지 확인했다
+   (있으면 화면 기준이 아니게 된다 — RULES R-9). 하단 탭바(60px) 위에 올린다. */
+.live-actionbar {
+    position: fixed;
+    left: 0; right: 0;
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    z-index: 80;                       /* 페이지 내용 위, 기기 바텀시트(9999) 아래 */
+    margin: 0;
+    padding: 10px var(--sp-5) calc(10px + env(safe-area-inset-bottom));
+    background: rgba(15, 15, 20, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border-soft);
+}
+.live-actionbar .btn { min-height: 48px; font-size: 14px; }
+/* 막대가 **보일 때만** 마지막 내용이 가려지지 않게 자리를 비운다.
+   JS 가 `.hidden` 을 토글하므로 `:not(.hidden)` 으로 따라간다. */
+.session-room:has(.live-actionbar:not(.hidden)),
+.player-wrap:has(.live-actionbar:not(.hidden)) { padding-bottom: 92px; }
+
+/* 🔴 카드 hover 의 `transform` 을 끈다.
+   `.card:hover { transform: translateY(-4px) }` (components.css) 은 데스크톱 연출인데,
+   transform 이 걸린 조상은 `position: fixed` 자손의 **컨테이닝 블록**이 된다(RULES R-9).
+   통화 화면의 고정 막대가 카드 안에 있어서, 안드로이드의 '달라붙는 hover' 로 한 번 hover 가
+   잡히면 막대가 카드 좌표계로 튄다. 터치 화면에 hover 연출은 어차피 맞지 않는다. */
+.card:hover { transform: none; box-shadow: none; }
+
+/* ─── 터치 목표 ────────────────────────────────────────────────
+   라이브/통화 화면의 조작은 전부 손가락이다. 16px 슬라이더는 못 잡는다. */
+.session-side input[type="range"],
+.console-grid input[type="range"],
+#ctl-panel input[type="range"] { height: 34px; }
+
+#btn-settings { min-height: 40px; padding: 8px 12px !important; }
+.session-side .btn-sm,
+.console-grid .btn-sm,
+.bc-grid .btn-sm,
+#layout-picker .btn { min-height: 42px; }
+
+/* ─── 통화 화면 (call.ejs / live_priv.ejs) ────────────────────── */
+.session-room { padding-top: 0 !important; gap: var(--sp-3) !important; }
+/* 통화 대기 화면의 아바타가 영상 영역을 다 먹는다 */
+.session-avatar { width: 84px !important; height: 84px !important; font-size: 34px !important; }
+.session-callview { padding: var(--sp-3) !important; }
+.session-callview .player-title { font-size: 18px; margin-top: var(--sp-3) !important; }
+
+/* ─── 스트리머 콘솔 (console.ejs) ──────────────────────────────
+   🔴 모바일에서는 **송출 화면이 먼저**다. 전엔 컨트롤 1200px 를 지나야 화면이 나왔다. */
+.console-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+.console-grid > :last-child { order: -1; }
+
+/* 🔴 가로 넘침의 진짜 원인 — aspect-ratio 와 min-height 가 같이 걸리면
+   **최소 너비**가 생긴다 (240px × 16/9 = 427px). 그게 그리드 트랙을 화면 밖으로 밀었다.
+   폰에서는 비율만 지키고 최소 높이는 버린다. */
+.stage { min-height: 0 !important; }
+
+/* 제목·설명 블록이 폰에서 250px 를 먹어 송출 화면을 밀어낸다 — 줄인다 (콘솔 화면에만) */
+.console-wide .list-header { margin-bottom: var(--sp-3); }
+.console-wide .list-header .section-title { font-size: 20px; }
+.console-wide .list-header p { font-size: 12px; margin-top: var(--sp-2) !important; }
+
+/* 모드·레이아웃 버튼 줄이 꽉 차게 */
+#layout-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+#layout-picker .btn { flex: 1 1 calc(33.333% - 4px); }
+
+/* ─── 방송 송출 (broadcast.ejs) ──────────────────────────────── */
+.bc-grid { grid-template-columns: minmax(0, 1fr) !important; }
+
+}
+
+/* 아주 좁은 화면 — 후원 버튼이 4개라 2×2 로 */
+@media (max-width: 420px) {
+    .panel-donate .donate-amt { flex: 1 1 calc(50% - 6px); }
+}
