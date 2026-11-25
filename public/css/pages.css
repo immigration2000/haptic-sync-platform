@@ -345,7 +345,10 @@
     gap: var(--sp-5);
     padding: var(--sp-5) 0;
 }
-@media (max-width: 900px) { .mypage-grid { grid-template-columns: 1fr; } }
+/* ⚠ `1fr` 은 `minmax(auto,1fr)` 이라 min-content 바닥이 있다 — 거래내역 표(390px)가
+   트랙을 밀어 375px 화면에서 **가로로 89px 넘쳤다**(2026-11-25, 거래내역이 있는 계정에서만
+   재현된다). 표는 이미 `overflow-x:auto` 로 감싸 있는데, 트랙이 안 줄어들어 소용이 없었다. */
+@media (max-width: 900px) { .mypage-grid { grid-template-columns: minmax(0, 1fr); } }
 
 .mypage-side .menu {
     list-style: none;

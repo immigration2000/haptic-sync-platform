@@ -34,6 +34,20 @@
     <div class="catalog-wrap">
         <!-- 좌측 필터 -->
         <aside class="catalog-filter">
+            <%# 모바일에서 필터를 접는다 — 펼쳐진 채로 320px 를 먹어 첫 영상이 화면 밖이었다.
+                체크박스 하나로 여닫으므로 JS 가 필요 없다.
+                ⚠ 걸린 필터가 있어도 **열어두지 않는다.** `/content/vod` 처럼 경로 자체가 타입을
+                미리 걸어두는 화면이 있어서, 그걸 '사용자가 고른 필터' 로 보고 펼치면 오히려
+                첫 영상이 더 아래로 내려간다(실제로 y=616 → 718 이 됐다).
+                대신 토글에 **걸린 개수**를 적어 상태를 알린다.
+                (데스크톱에서는 토글이 숨고 본문이 항상 보인다 — browse_mobile.css) %>
+            <input type="checkbox" id="cf-open" class="cf-open"
+                   style="position:absolute;opacity:0;width:1px;height:1px;">
+            <label for="cf-open" class="cf-mtoggle">
+                <span>🔎 필터<% if (activeCount) { %> <b><%= activeCount %></b><% } %></span>
+                <span class="cf-caret">▾</span>
+            </label>
+            <div class="cf-body">
             <div class="cf-head">
                 <span>필터</span>
                 <% if (activeCount) { %><a href="/content" class="text-faint" style="font-size:11px;">초기화</a><% } %>
@@ -64,6 +78,7 @@
                 </div>
             </div>
             <% } %>
+            </div><%# /.cf-body %>
         </aside>
 
         <!-- 영상 그리드 -->

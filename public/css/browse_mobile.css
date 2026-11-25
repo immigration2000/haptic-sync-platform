@@ -1,0 +1,141 @@
+/* 둘러보기 화면(피드·카탈로그·마이페이지) 모바일 (2026-11-25)
+ *
+ * 짝 파일: `live_mobile.css`(라이브·통화) · `player_mobile.css`(플레이어).
+ * 이 셋은 ≤900px 에서만 작동하고 서로 겹치지 않는다 — 화면이 다르면 파일이 다르다.
+ *
+ * 이 화면들은 **가로로 넘치지 않는다**(2026-11-25 확인). 문제는 전부 '조작' 쪽이었다:
+ *   · 카탈로그 — 필터 블록(320px)이 그리드를 밀어내 **첫 영상이 y=616** 에 있었다
+ *   · 전반적으로 손가락보다 작은 조작 요소 (필터 칩 35px · 태그 28px · '초기화' 18px)
+ *   · 피드 — 좋아요·신고·삭제·댓글이 전부 글자 크기 그대로라 **누를 곳이 없다시피** 했다
+ */
+
+@media (max-width: 900px) {
+
+/* ─── 카탈로그: 필터를 접는다 ──────────────────────────────────
+   필터가 펼쳐진 채로 320px 를 먹어서 첫 영상이 화면 밖에 있었다.
+   체크박스 하나로 여닫는다 — JS 없이 동작하고, 필터가 걸려 있으면 EJS 가 열어둔 채로 준다.
+   (데스크톱에서는 토글이 숨고 본문은 항상 보인다 — 아래 바깥쪽 규칙) */
+.cf-mtoggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 46px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: var(--bg-2);
+    border: 1px solid var(--border-soft);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+}
+.cf-mtoggle b { color: var(--c-pink); }
+.cf-caret { transition: transform .18s ease; color: var(--tx-3); }
+.cf-open:checked ~ .cf-mtoggle .cf-caret { transform: rotate(180deg); }
+.cf-open:focus-visible ~ .cf-mtoggle { outline: 2px solid var(--c-purple); outline-offset: 2px; }
+
+.cf-body { display: none; padding-top: 12px; }
+.cf-open:checked ~ .cf-body { display: block; }
+
+/* 접었을 때 테두리·배경이 이중으로 보이지 않게 */
+.catalog-filter { background: none; border: none; padding: 0; }
+
+/* 필터 칩·태그를 손가락 크기로 */
+.cf-item {
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 14px !important;
+    font-size: 14px;
+}
+.cf-tag {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+}
+.cf-head a {                      /* '초기화' — 30×18 이라 거의 못 눌렀다 */
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px;
+    font-size: 13px !important;
+}
+
+/* 검색 — 220px 고정이라 버튼이 줄바꿈되고 폭이 남았다 */
+.list-header { align-items: stretch; padding-top: var(--sp-5); }
+.list-header form { width: 100%; }
+.list-header form input[name="q"] { width: auto !important; flex: 1; min-height: 46px; }
+.list-header form .btn { min-height: 46px; white-space: nowrap; }
+.list-header .section-title { font-size: 26px; }
+
+/* ─── 피드 ────────────────────────────────────────────────────
+   좋아요·신고·삭제·댓글이 전부 글자 그대로라 손가락으로 겨냥할 수 없었다.
+   보이는 모습은 두고 **닿는 크기만** 키운다. */
+.like-btn, .report-btn {
+    min-height: 40px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 15px !important;
+    padding: 0 6px !important;
+}
+.report-btn { font-size: 13px !important; }
+/* 게시물 삭제 '×' — 폼 안의 민짜 버튼 */
+article form button[style*="font-size:16px"],
+article .card-del {
+    min-width: 44px; min-height: 44px;
+}
+
+/* 댓글 — 입력과 버튼이 33px 이었다 */
+article form input[name="body"] { min-height: 44px; font-size: 14px !important; padding: 10px 12px !important; }
+article form .btn { min-height: 44px; }
+
+/* 새 포스트 — 파일 선택이 기본 스타일 23px 라 누르기 어렵다 */
+#post-image { font-size: 14px !important; padding: 8px 0; }
+#post-image::file-selector-button {
+    min-height: 40px;
+    padding: 0 14px;
+    margin-right: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-soft);
+    background: var(--bg-3);
+    color: var(--tx-1);
+    font: inherit;
+    cursor: pointer;
+}
+#clip-src, #cs-range, #cd-range { min-height: 44px; }
+#clip-play { min-height: 42px; }
+.feed-composer .btn { min-height: 44px; }           /* '게시' 가 46×33 이었다 */
+.feed-composer textarea { font-size: 15px !important; min-height: 96px; }
+
+/* 피드 태그 줄 — 11px 알약이 26px 였다 */
+.feed-tagbar a { min-height: 36px; display: inline-flex; align-items: center; font-size: 12px !important; }
+
+/* ─── 마이페이지 ──────────────────────────────────────────────
+   잔액 카드의 '충전 →'·'요금제' 만 35px 로 남아 있었다 (나머지는 45px) */
+.mypage-grid .btn-sm { min-height: 42px; }
+
+/* 거래 내역 표 — 5열(일시·구분·금액·잔액·설명)이 폰 폭에 안 들어간다.
+   여백과 글자를 줄여 되도록 맞추고, 그래도 넘치면 감싼 div 의 `overflow-x` 가 받는다.
+   (트랙이 안 줄어들어 그 스크롤이 작동하지 않던 것은 pages.css 쪽에서 고쳤다) */
+.tx-table { font-size: 12px; }
+.tx-table th, .tx-table td { padding: 8px 5px; }
+.tx-table th:first-child, .tx-table td:first-child { padding-left: 2px; }
+.tx-table td:last-child { max-width: 120px; }
+
+/* ─── 공통: 영상 카드 ─────────────────────────────────────────
+   카드 안의 '구독하고 보기' 알약은 버튼처럼 생겼지만 눌리지 않는다
+   (pointer-events:none — 카드 전체가 링크다). 크기만 키워 오해를 줄인다. */
+.content-card .content-tags .btn { min-height: 34px; display: inline-flex; align-items: center; }
+
+}
+
+/* 데스크톱에서는 모바일 토글이 없는 것처럼 — 필터는 항상 펼쳐져 있다 */
+@media (min-width: 901px) {
+    .cf-mtoggle { display: none; }
+    .cf-body { display: block !important; }
+}

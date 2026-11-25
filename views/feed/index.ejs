@@ -7,7 +7,7 @@
     <% if (ok) { %><div class="flash-error mb-4" style="background:rgba(0,220,130,.1);border-color:rgba(0,220,130,.3);color:#5EFFB0;">✓ <%= ok %></div><% } %>
 
     <% if (canPost) { %>
-    <div class="card card-body mb-5" style="border-color:rgba(255,45,94,.25);">
+    <div class="card card-body mb-5 feed-composer" style="border-color:rgba(255,45,94,.25);">
         <div class="panel-title">새 포스트</div>
         <form method="POST" action="/feed" enctype="multipart/form-data">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -72,7 +72,7 @@
     <% } %>
 
     <% if (allTags && allTags.length) { %>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px;align-items:center;">
+    <div class="feed-tagbar" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px;align-items:center;">
         <span class="text-faint" style="font-size:11px;">태그</span>
         <a href="/feed" class="cf-tag <%= activeTags.length ? '' : 'on' %>"
            style="font-size:11px;padding:4px 10px;border-radius:999px;border:1px solid var(--border-soft);<%= activeTags.length ? 'color:var(--tx-2);' : 'background:rgba(255,45,94,.14);border-color:var(--border-accent);color:var(--c-pink);' %>">전체</a>
@@ -106,7 +106,7 @@
             <% if (user && (user.id === p.author_id || user.role === 'admin')) { %>
                 <form method="POST" action="/feed/<%= p.id %>/delete" style="margin:0;" onsubmit="return confirm('삭제할까요?');">
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                    <button class="text-faint" style="background:none;border:none;cursor:pointer;font-size:16px;">×</button>
+                    <button class="text-faint card-del" title="삭제" style="background:none;border:none;cursor:pointer;font-size:16px;">×</button>
                 </form>
             <% } %>
         </div>
