@@ -439,5 +439,14 @@
     .header-right a[href="/auth/register"] { display: none; }
     /* 로그인 상태 — 아바타만 (이름은 드로어·마이페이지에 있다) */
     .user-pill { padding: 4px; gap: 0; }
+    /* .btn 은 nowrap 이라 긴 문구가 버튼 밖으로 나간다(콘솔 '1:1 통화/함께보기/비공개 대기풀 등록').
+       폭을 꽉 채우는 버튼은 줄바꿈해도 모양이 안 깨진다 */
+    .btn-block { white-space: normal; text-align: center; line-height: 1.35; }
     .user-pill > span:nth-child(2) { display: none; }
+}
+
+/* 아주 좁은 폰(≤374px, 320 계열) — 로그인 상태에서 기기·아바타·로그아웃이 15px 모자랐다.
+   로그아웃은 드로어(☰)에도 있으니 헤더에서 뺀다 */
+@media (max-width: 374px) {
+    .header-right a[href="/auth/logout"] { display: none; }
 }
