@@ -3,7 +3,8 @@
 이 저장소는 **PC의 Claude Code** 담당이다.
 데스크톱 릴레이 앱(`haptic-relay-desktop`)은 **노트북의 Codex** 담당이며 PC에서 건드리지 않는다.
 
-공유 노트 저장소: `C:\Users\user\AI_NOTES` (원격: https://github.com/immigration2000/AI_NOTES.git)
+공유 노트 저장소: `C:\Users\minso\Documents\Project\Github\AI_NOTES` (원격: https://github.com/immigration2000/AI_NOTES.git)
+— 2026-12 PC 초기화 후 경로. 옛 `C:\Users\user\AI_NOTES` 는 없다. git 은 PATH 에 없으면 `C:\Program Files\Git\cmd`.
 
 ---
 
@@ -21,7 +22,7 @@
 git fetch && git status -sb        # "behind N"이면 pull 먼저
 
 # 2) 공유 노트
-cd C:\Users\user\AI_NOTES && git pull --rebase
+cd C:\Users\minso\Documents\Project\Github\AI_NOTES && git pull --rebase
 ```
 
 `RULES.md` · `logs/pc.md` · `logs/laptop.md`를 읽고 이번 작업 관련 주의사항을 파악한다.
@@ -68,7 +69,7 @@ cd C:\Users\user\AI_NOTES && git pull --rebase
 두고두고 지킬 규칙이면 `RULES.md`에도 반영한다.
 
 ```bash
-cd C:\Users\user\AI_NOTES && git add -A && git commit -m "note: 요약" && git pull --rebase && git push
+cd C:\Users\minso\Documents\Project\Github\AI_NOTES && git add -A && git commit -m "note: 요약" && git pull --rebase && git push
 ```
 
 무엇을 쓸 것인가 — **상대가 모르면 사고 나는 것** 위주로. 내가 한 일의 나열이 아니라
