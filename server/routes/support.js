@@ -101,6 +101,12 @@ router.get('/device-lab', (req, res) => {
     res.render('support/device_lab', { title: '기기 진단' });
 });
 
+// 시연 화면 — 폰으로 기기 2대 시연용. 헤더 없는 독립 화면이라 layout 을 끈다.
+// 진단 창과 같은 이유로 로그인 요구 안 함 (출입 게이트는 그대로 적용된다). 짧은 주소 /demo 도 있다.
+router.get('/demo', (req, res) => {
+    res.render('support/demo', { layout: false });
+});
+
 // FAQ / 디바이스 가이드
 router.get('/faq',          (req, res) => res.render('support/faq',    { title: 'FAQ' }));
 router.get('/device-guide', (req, res) => res.render('support/device', { title: '디바이스 연결 가이드' }));

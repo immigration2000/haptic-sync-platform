@@ -224,6 +224,8 @@ app.use('/feed',      require('./routes/feed'));
 app.get('/pricing', (req, res) => res.render('pricing', { title: '요금제' }));
 app.get('/about',   (req, res) => res.render('about',   { title: 'REALHAGE 소개' }));
 app.get('/legal',   (req, res) => res.render('legal',   { title: '법적 안내' }));
+// 시연 화면 짧은 주소 — 폰에서 직접 치기 쉽게
+app.get('/demo',    (req, res) => res.redirect('/support/demo'));
 
 // ─── 404 ────────────────────────────────────────────────
 app.use((req, res) => res.status(404).render('error', { title: '404', message: '존재하지 않는 페이지입니다.' }));
