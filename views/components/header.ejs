@@ -86,6 +86,7 @@
                         아예 들어갈 길이 없었다. 하드웨어 디버깅의 입구라 가장 위험한 누락이었다. %>
                     <div class="pulse-pop-section" id="pulse-pop-foot">
                         <div class="pulse-pop-divider"></div>
+                        <a href="/support/demo" class="pulse-pop-link">🎛 시연 화면</a>
                         <a href="/support/device-lab" target="_blank" rel="noopener" class="pulse-pop-link">
                             🔬 기기 진단 창 열기 ↗</a>
                     </div>
@@ -137,6 +138,8 @@
     <%# 전엔 누르는 순간 연결/해제가 됐다 — 연결된 상태에서 잘못 누르면 그대로 끊겼다.
         이제는 기기 패널(바텀시트)을 연다. 상태·입력기기·복사·진단까지 거기서 다 된다. %>
     <a href="#" id="m-dev-connect">🔌 디바이스 <span id="m-dev-state" style="margin-left:auto;font-size:12px;color:var(--tx-3);"></span></a>
+    <%# 시연 화면 — 폰으로 기기 2대 시연할 때. 같은 탭으로 연다(기기 연결은 탭마다 따로라 새 탭이 이득이 없다) %>
+    <a href="/support/demo">🎛 시연 화면</a>
     <a href="/support/device-lab" target="_blank" rel="noopener">🔬 기기 진단 창 ↗</a>
     <% if (u) { %>
         <a href="/auth/logout">↪ 로그아웃</a>
