@@ -18,7 +18,8 @@
 
         <label class="sw-row mt-4" style="cursor:pointer; justify-content:flex-start; gap:10px;">
             <input type="checkbox" class="sw" id="opt-keep" form="f-cookies" name="keep" value="1">
-            <span class="sw-text" style="flex:none;">
+            <%# flex:none 이면 글자가 줄어들지 못하고 카드 밖으로 밀려난다(2026-12-06 폰 제보) %>
+            <span class="sw-text" style="flex:1; min-width:0;">
                 <strong>장치·재생 설정은 남기기</strong>
                 <span class="text-faint" style="font-size:11px; display:block;">
                     ⚠ <strong>카메라가 안 나오는 문제</strong>라면 켜지 마세요 — 잘못 저장된 카메라 선택이
