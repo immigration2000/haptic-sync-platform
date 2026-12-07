@@ -84,16 +84,16 @@ button.sel{background:var(--text);color:var(--bg)}
 .axes .pax-modes button.sel{background:var(--acc);border-color:var(--acc)}
 .axes .pax-foot button{min-height:0;width:auto}
 @media (min-width:1000px){
-  body{display:grid;grid-template-columns:360px 1fr;grid-template-rows:auto auto 1fr auto;column-gap:24px;
+  body{display:grid;grid-template-columns:360px 1fr;grid-template-rows:auto auto 1fr auto auto;column-gap:24px;
     max-width:1280px;margin:0 auto;width:100%;height:100dvh;padding:20px 28px}
   h1{grid-column:1/-1;font-size:22px} h1 a{font-size:14px}
   .unsup{grid-column:1/-1}
-  .devs{grid-column:1;grid-row:2/4;grid-template-columns:1fr;align-content:start;gap:14px}
+  .devs{grid-column:1;grid-row:2/4;grid-template-columns:1fr;align-content:start;gap:14px;min-height:0;overflow-y:auto}
   .dev{min-height:170px;padding:16px} .dev .name{font-size:17px}
   .tabs{grid-column:2;grid-row:2;margin:0 0 14px}
-  .panel{grid-column:2;grid-row:3/5;min-height:0}
-  .stop{position:static;grid-column:1;grid-row:4;width:auto;transform:none;margin-top:14px;min-height:72px}
-  .keys{display:block;grid-column:1;grid-row:3;align-self:end;font-size:13px;color:var(--dim);line-height:1.8}
+  .panel{grid-column:2;grid-row:3/6;min-height:0}
+  .stop{position:static;grid-column:1;grid-row:5;width:auto;transform:none;margin-top:14px;min-height:72px}
+  .keys{display:block;grid-column:1;grid-row:4;margin-top:10px;font-size:13px;color:var(--dim);line-height:1.8}
   .keys kbd{display:inline-block;min-width:26px;padding:0 6px;border:1px solid var(--line);border-radius:6px;
     background:var(--card);color:var(--text);text-align:center;font:inherit;font-size:12px}
   .meter{gap:40px} .col{width:120px} .col b{font-size:28px} .col span{font-size:14px}
