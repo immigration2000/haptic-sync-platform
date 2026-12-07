@@ -366,6 +366,9 @@ UI: 업로드 전용 마스터 스위치를 맨 위에 두고, 서비스별 옵�
 
 ## 6-13. 스트로크 제어 시스템 + mosa식 전송 (2026-08-26, 폰 배포 완료)
 
+> ⚠ **2026-12-08 — 아래 공식의 `gain`·`srcCenter`·자동 확장·관리자 강도 범위는 폐지됐다.** §6-14 참고.
+> 최소·최대(중심) 범위와 전송 계층 설명은 여전히 유효하다.
+
 스크립트 진폭이 좋은 기기에 비해 짧은 문제 → 사용자가 **이동 한계와 증폭률**을 직접 정한다.
 
 **공식 (`public/js/core/funscript.js` → `shapeStroke`)** — 단일 진실원.
@@ -400,6 +403,26 @@ out = clamp(outMin, outMax,  center + (pos - srcCenter) * (1 + gain))
 연결 유지, **기기도 실제로 움직였다.**
 ⚠ 이건 **`await` 없는 쓰기가 유실 없이 동작한다**는 증거지, 스크롤 증상의 원인을 밝힌 것이 아니다(§7 항목 참조 — 실패를 재현한 적이 없다).
 ⚠ 단, 리모컨(1:N 원격 제어) 경로는 여전히 미검증이다.
+
+## 6-14. 축별 AUTO 페이더 + 이식형 모듈 (2026-12-08, 미배포·실기기 미검증)
+
+축 4개(L0 왕복 · R0 회전 · R1 좌우 · R2 앞뒤)마다 모드 3칸(스크립트·스트리머 / AUTO / 끄기)과 페이더.
+사양은 대표님 확정. 사용법·명령 형식 전부: [`docs/axis-core.md`](docs/axis-core.md).
+
+- **모듈**: `public/js/core/pulse-axis-core.js`(순수 로직, UMD — 데스크톱 앱·다른 사이트 이식용) +
+  `pulse-axis-ui.js`(패널·처음 사용 안내 팝업·쿠키). 테스트 `tests/axis-core.test.*`, 화면 점검 `tests/axis-ui.harness.html`.
+- **새 T-Code** (두 저장소 계약): `L0AUTOI####`(ms = 2000 − %×18), `R?AUTOA##`(상한 99), 리셋 `X050I1000`.
+  AUTO 토큰은 `normTok` 정규식에 안 걸려 그대로 통과, `sendRemote` 는 거부(원격 필터 그대로).
+- ⚠ **위치 정규화는 4자리가 아니라 3자리다** (`L050` → `L0500`). 사양서의 "L05000" 은 와이어로 `L0500` 이며 값(50%)은 같다.
+- **강도 슬라이더·자동 확장·관리자 강도 범위(`stroke_gain_min/max`, `PULSE_TUNING`) 폐지** → L0 페이더가 대신한다.
+  `shapeStroke(pos, ax, shape, ratio)`: `out = (outMin+outMax)/2 + (pos − 50) × ratio` (기준 고정 50 — 사양).
+  DB 설정 행은 남아 있으나 쓰지 않는다. 브라우저에 남은 예전 gain 값은 읽지 않는다.
+- 엔진: `MultiAxisEngine({ axisRatio })` — null 이면 그 축 스크립트 무시(AUTO·끄기). 안 주면 구버전 `intensityGetter`(cowatch·bj_call·broadcast 그대로).
+- **적용 화면**: 재생(`player.js`/`player.ejs`) · 시연(`views/support/demo.ejs`, 첫 칸 이름 '조종 기기').
+  시연은 `PulseDevice.setRelayFilter()` 로 연동 줄을 거르고, 손 조종·패턴도 같은 필터를 거친다.
+  시연의 ■ 정지는 AUTO 축을 '끄기'로 바꾼다(리셋값 전송 — 정지 버튼이 AUTO 를 못 멈추면 안 되므로).
+- 화면 문구 "TCode V3" → "TCode V4+". 내부 id `tcode_v3` 는 저장값 호환 위해 유지.
+- 확인 범위: 핵심 로직 35/35 통과(드라이버 정규화 포함), 가짜 기기 화면 점검. **EJS 서버 렌더·실기기 AUTO 동작은 미검증**(로컬에 Node 없음).
 
 ## 7. 주요 트러블슈팅 기록
 

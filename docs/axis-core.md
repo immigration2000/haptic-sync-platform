@@ -1,0 +1,74 @@
+# 축별 AUTO 페이더 모듈 — 다른 프로젝트에 넣는 법
+
+`public/js/core/pulse-axis-core.js` (로직) + `public/js/core/pulse-axis-ui.js` (선택: 화면)
+
+- **core**: DOM·쿠키·브라우저에 의존하지 않는다. 브라우저 `<script>`(→ `window.PulseAxisCore`),
+  Node·Electron `require()` 양쪽에서 같은 파일로 쓴다. 이 파일을 **고치지 말고 그대로 복사**한다.
+- **ui**: 브라우저 전용. 패널, 처음 사용 안내 팝업, 쿠키 저장소. 자체 화면이 있으면 안 써도 된다.
+- 테스트: `tests/axis-core.test.js` (Node: `node tests/axis-core.test.js` / 브라우저: `tests/axis-core.test.html`)
+  화면 점검: `tests/axis-ui.harness.html` (가짜 기기·가짜 영상)
+
+## T-Code 명령 (두 저장소 계약 — AI_NOTES RULES R-4)
+
+| 명령 | 형식 | 예 |
+|---|---|---|
+| L0 AUTO | `L0AUTOI` + (2000 − %×18) 4자리 0채움. 0%=2000ms(가장 느림, 멈춤 아님), 100%=200ms | 60% → `L0AUTOI0920` |
+| R0/R1/R2 AUTO | `R?AUTOA` + % 2자리 0채움, **상한 99** (`A100` 은 펌웨어 미확인) | `R0AUTOA50`, `R2AUTOA05` |
+| 리셋(중앙) | `L050I1000` — 1초에 걸쳐 중앙. 드라이버가 와이어 `L0500I1000` 으로 정규화 | |
+| AUTO 해제 | 별도 명령 없음 — 그 축 리셋값 | `R050I1000` |
+
+- AUTO 명령은 **반복 전송 금지**: AUTO 선택 시 / AUTO 상태에서 페이더를 놓을 때 / 기기 연결 시 1회.
+- AUTO 토큰은 `device_drivers.js normTok()` 정규식(`^[A-Z]\d\d+…`)에 걸리지 않아 **그대로 통과**한다.
+- 원격 보안 필터(`device.js sendRemote`)는 AUTO 를 **거부**한다 — 이용자 브라우저→본인 기기로만 간다.
+
+## 동작 규칙
+
+| 모드 | 입력(스크립트/스트리머) | 페이더 의미 | 바꾸는 순간 전송 |
+|---|---|---|---|
+| `src` | 따라감 | 크기: `out = 50 + (v − 50) × %` (100%=원본, 줄이기만) | 리셋 |
+| `auto` | 무시 | L0 속도 / R축 L0 연동 비율 | AUTO 1회 |
+| `off` | 무시 | — | 리셋 |
+
+- 기본값: 4축 모두 `src` 100%. AUTO 를 **처음** 고를 때만 50%에서 시작(값은 모드별로 따로 기억).
+- 입력이 없는 축(스크립트에 없음 / 스트리머가 안 보냄)은 `src` 선택 불가 → `effMode: 'idle'`.
+- 스크립트 시작·끝 `resetLine()`: 4축 리셋. **AUTO 축은 뺀다**(리셋하면 AUTO 가 풀리기 때문).
+- 일시정지 `pauseLine()`: 입력을 따르던 축만 중앙으로. AUTO·끄기 축에는 아무것도 안 보낸다.
+
+## 붙이는 법
+
+```html
+<script src="/js/core/pulse-axis-core.js"></script>
+<script src="/js/core/pulse-axis-ui.js"></script>   <!-- 선택 -->
+<div id="axis-panel"></div>
+<script>
+  const fader = PulseAxisCore.createFader({
+    send: (line) => PulseDevice.send(line),            // 기기로 한 줄
+    storage: PulseAxisUI.cookieStorage(),              // { get(key), set(key, str) } 이면 무엇이든
+  });
+  PulseAxisUI.mount(document.getElementById('axis-panel'), fader, { sourceLabel: '스크립트' });
+  PulseAxisUI.bindDevice(PulseDevice, fader);          // 연결 순간 AUTO 재전송 + 처음이면 안내 팝업
+
+  // 입력 축 알려주기
+  for (const a of fader.AXES) fader.setAvailable(a, !!axes[a]);
+  // funscript 엔진
+  new PulseFunscript.MultiAxisEngine({ video, axes, axisRatio: (k) => fader.ratio(k), shapeGetter, onCommand });
+  // 또는 스트리머 줄을 직접 거를 때
+  const line2 = fader.filterLine(line, /*입력 축 자동 감지*/ true);   // '' 이면 보낼 것 없음
+</script>
+```
+
+Node/Electron (데스크톱 앱):
+
+```js
+const { createFader } = require('./pulse-axis-core.js');
+const fader = createFader({ send: (l) => serial.write(l + '\n'), storage: { get: k => store.get(k), set: (k, v) => store.set(k, v) } });
+```
+
+## API 요약
+
+`createFader({send, storage?, onChange?})` →
+`get(axis)` · `list()` · `setMode(axis, 'src'|'auto'|'off')` · `setPct(axis, pct, commit)` ·
+`setAvailable(axis, bool)` · `ratio(axis)` (null = 입력 버림) · `scale(axis, pos)` · `filterLine(line, mark?)` ·
+`resetLine(ms?)` · `pauseLine(ms?)` · `onConnect()` · `resetAll()` · `guideSeen` · `markGuideSeen()` · `onChange(cb)`
+
+저장 형식(쿠키 `pulse_axes`, JSON): `{v:1, axes:{L0:{mode,src,auto}, …}, guideSeen}`
