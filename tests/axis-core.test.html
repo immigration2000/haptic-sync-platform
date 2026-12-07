@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>axis-core test</title>
+<pre id="out">실행 중…</pre>
+<script src="../public/js/core/device_drivers.js"></script>
+<script src="../public/js/core/pulse-axis-core.js"></script>
+<script src="axis-core.test.js"></script>
+<script>
+var t = window.__AXIS_TEST__;
+document.getElementById('out').textContent = t.summary + '\n' +
+  t.fail.map(function (r) { return '✗ ' + r.name + ' 받음 ' + JSON.stringify(r.got) + ' 기대 ' + JSON.stringify(r.want); }).join('\n');
+</script>

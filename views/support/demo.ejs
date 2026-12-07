@@ -77,6 +77,12 @@ button.sel{background:var(--text);color:var(--bg)}
 @media (min-width:700px) and (max-width:999px){body{max-width:560px;margin:0 auto;width:100%}.stop{left:50%;right:auto;width:532px;transform:translateX(-50%)}}
 /* PC 시연 — 왼쪽: 기기·정지, 오른쪽: 연동/조종 화면을 크게. 노트북을 화면에 띄워 보여주는 용도 */
 .keys{display:none}
+.axes{grid-column:1/-1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.axes summary{cursor:pointer;font-size:14px;color:var(--dim);min-height:28px;line-height:28px}
+.axes[open] summary{margin-bottom:8px}
+.axes .pax-modes button{min-height:34px;font-weight:500}
+.axes .pax-modes button.sel{background:var(--acc);border-color:var(--acc)}
+.axes .pax-foot button{min-height:0;width:auto}
 @media (min-width:1000px){
   body{display:grid;grid-template-columns:360px 1fr;grid-template-rows:auto auto 1fr auto;column-gap:24px;
     max-width:1280px;margin:0 auto;width:100%;height:100dvh;padding:20px 28px}
@@ -118,6 +124,10 @@ button.sel{background:var(--text);color:var(--bg)}
     <button id="in-btn">연결</button>
     <button class="alllink" id="in-all">목록에 안 보이면</button>
   </div>
+  <details class="axes">
+    <summary>축별 움직임 (AUTO · 끄기 · 크기)</summary>
+    <div id="axis-panel"></div>
+  </details>
 </div>
 
 <div id="msg" class="msg"></div>
@@ -159,13 +169,30 @@ button.sel{background:var(--text);color:var(--bg)}
 </div>
 <button class="stop" id="stop">■ 정지</button>
 
-<script src="/js/core/device_drivers.js?v=blefilter"></script>
-<script src="/js/core/device.js?v=relay5"></script>
+<script src="/js/core/device_drivers.js?v=axis1"></script>
+<script src="/js/core/device.js?v=axis1"></script>
+<script src="/js/core/pulse-axis-core.js?v=1"></script>
+<script src="/js/core/pulse-axis-ui.js?v=1"></script>
 <script>
 (function () {
   var D = window.PulseDevice;
   var $ = function (id) { return document.getElementById(id); };
   if (!('bluetooth' in navigator)) $('unsup').style.display = 'block';
+
+  // ── 축별 AUTO 페이더 (재생 화면과 같은 모듈) ─────────────────
+  // 조종 기기가 보내는 축만 [조종 기기] 칸이 켜진다. L0 는 손으로 조종도 있어 항상 켠다.
+  var AX = { sourceLabel: '조종 기기', sourceDesc: '조종 기기가 보내는' };
+  var fader = PulseAxisCore.createFader({
+    send: function (l) { D.send(l); },
+    storage: PulseAxisUI.cookieStorage(),
+  });
+  fader.setAvailable('L0', true);
+  PulseAxisUI.mount($('axis-panel'), fader, AX);
+  PulseAxisUI.bindDevice(D, fader, AX);
+  D.onInput(function (line) { fader.filterLine(line, true); });            // 축 감지만
+  D.setRelayFilter(function (line) { return fader.filterLine(line); });   // 연동 줄 거르기·줄이기
+  // 손으로 조종·패턴도 같은 필터를 거친다 (L0 가 AUTO·끄기면 보내지 않는다)
+  function out(line) { var l = fader.filterLine(line); if (l) D.send(l); }
 
   // ── 안내 문구 — 숫자 대신 "지금 뭘 해야 하나" ──────────────
   var msgTimer = null;
@@ -317,7 +344,7 @@ button.sel{background:var(--text);color:var(--bg)}
     var now = Date.now();
     if (now - lastSend < SEND_MS || D.getStatus().queued > 0) { pumpT = setTimeout(pump, 10); return; }
     var gap = lastSend ? Math.min(200, now - lastSend) : SEND_MS;
-    D.send(cmd(want, gap + 20));
+    out(cmd(want, gap + 20));
     lastSend = now; want = null;
   }
   function padAt(ev) {
@@ -354,7 +381,7 @@ button.sel{background:var(--text);color:var(--bg)}
       var half = +b.dataset.half, up = true;
       (function step() {
         var v = up ? 0.95 : 0.05;
-        D.send(cmd(v, half)); showPad(v, half);
+        out(cmd(v, half)); showPad(v, half);
         up = !up;
         patT = setTimeout(step, half);
       })();
@@ -365,7 +392,9 @@ button.sel{background:var(--text);color:var(--bg)}
   function stopAll() {
     stopPattern(); want = null;
     if (D.inputConnected) D.setRelay(false);
-    if (D.isConnected) { D.send('L050I600'); showPad(0.5, 600); }
+    // 정지는 AUTO 도 멈춘다 — AUTO 축을 '끄기'로 바꾸면 그 축 리셋값이 나간다
+    fader.AXES.forEach(function (a) { if (fader.get(a).mode === 'auto') fader.setMode(a, 'off'); });
+    if (D.isConnected) { out('L050I600'); showPad(0.5, 600); }
     say('■ 멈췄습니다. 기기는 가운데로 천천히 돌아갑니다. 다시 시작하려면 [▶ 연동 다시 시작]을 누르거나 손으로 조종하세요', true, 5000);
   }
   $('stop').onclick = stopAll;
@@ -374,6 +403,7 @@ button.sel{background:var(--text);color:var(--bg)}
   var keyPos = 0.5;
   document.addEventListener('keydown', function (ev) {
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.target && /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName) && ev.key !== 'Escape') return;   // 페이더 조작 키와 겹치지 않게
     var k = ev.key;
     if (k === ' ' || k === 'Escape') { ev.preventDefault(); stopAll(); return; }
     if (k === 'q' || k === 'Q') { tab('link'); return; }
@@ -390,7 +420,7 @@ button.sel{background:var(--text);color:var(--bg)}
       if (!$('p-hand').classList.contains('show')) tab('hand');
       stopPattern(); $('pad-hint').style.display = 'none';
       keyPos = Math.max(0, Math.min(1, keyPos + (k === 'ArrowUp' ? 0.1 : -0.1)));
-      D.send(cmd(keyPos, 250)); showPad(keyPos, 250);
+      out(cmd(keyPos, 250)); showPad(keyPos, 250);
     }
   });
 })();

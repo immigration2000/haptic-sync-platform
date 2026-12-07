@@ -85,53 +85,30 @@
         return best ? best.tcode : 'L0';        // 접미사가 없으면 주축
     }
 
-    // 강도 슬라이더 범위(%). 관리자가 설정으로 조정한다 (layout이 window.PULSE_TUNING 으로 심는다).
-    // 0% = 원본 그대로. 음수는 진폭 축소, 양수는 확대.
-    const GAIN_MIN_DEFAULT = -80, GAIN_MAX_DEFAULT = 80;
-    function gainRange() {
-        const t = window.PULSE_TUNING || {};
-        let lo = parseFloat(t.gainMin), hi = parseFloat(t.gainMax);
-        if (isNaN(lo)) lo = GAIN_MIN_DEFAULT;
-        if (isNaN(hi)) hi = GAIN_MAX_DEFAULT;
-        if (hi < lo) { const x = lo; lo = hi; hi = x; }
-        return { min: lo, max: hi };
-    }
-
     // 타이머 루프 주기(ms). 화면이 가려져 rAF가 멈춘 동안의 예비 경로다.
     // ⚠ 브라우저는 숨겨진 탭의 타이머를 1초 이상으로 늦춘다(오디오 재생 중이면 완화).
     //   즉 백그라운드에서는 정밀도가 떨어진다 — 완전히 멈추는 것보다 낫다는 수준이다.
     const TIMER_MS = 40;
 
-    // 진폭이 이보다 좁으면 '펴기'를 하지 않는다.
-    // 거의 정지된 스크립트를 억지로 늘리면 미세한 흔들림이 풀스트로크로 증폭돼 위험하다.
-    const MIN_EXPAND_SPAN = 10;
-
     /**
      * 스크립트 위치(0~100) → 실제 출력 위치
      *
-     *   center = (최소 + 최대) / 2                 ← 최소·최대는 '움직임의 중심'을 정한다
-     *   dev    = pos - 스크립트 자체 중앙((lo+hi)/2)
-     *   out    = center + dev * (1 + gain)        ← 확장 OFF면 gain = 0
-     *   → [최소, 최대] 클램프 → [0, 99]
+     *   center = (최소 + 최대) / 2           ← 최소·최대는 '움직임의 중심'과 허용 범위
+     *   out    = center + (pos − 50) × ratio  ← ratio = 축별 페이더 (1 = 원본, 줄이기만)
+     *   → [최소, 최대] 클램프
      *
-     * ⚠ 편차 기준은 **스크립트 자체 중앙**이어야 한다. 50 같은 고정값을 기준으로 잡으면
-     *   원본이 한쪽으로 치우친 스크립트(예: 30~50)에서 강도를 올릴 때
-     *   **한쪽으로만 늘어난다.** 자체 중앙을 쓰면 중심 기준으로 위아래가 똑같이 벌어진다.
-     *
-     * - 강도 0% = 1배(원본 진폭 그대로). 중심만 사용자가 정한 위치로 옮겨진다.
-     * - 자동 확장이 꺼져 있으면 강도를 쓰지 않는다(1배). 중심 이동만 적용된다.
+     * 2026-12 축별 AUTO 페이더(pulse-axis-core.js) 도입으로 강도(gain −80~+80%)와
+     * '자동 확장'을 없앴다. 사양: out = 5000 + (스크립트값 − 5000) × % — 기준은 고정 50.
      * - `interp`(이동시간)는 절대 건드리지 않는다.
      */
-    function shapeStroke(pos, ax, shape, intensity) {
-        if (!shape) return Math.round(50 + (pos - 50) * intensity);   // 구버전 호출부 호환
+    function shapeStroke(pos, ax, shape, ratio) {
+        const r = (ratio == null || isNaN(ratio)) ? 1 : ratio;
+        if (!shape) return Math.round(50 + (pos - 50) * r);   // 범위 설정 없는 호출부
 
         const outMin = Math.max(0, Math.min(100, shape.outMin));
         const outMax = Math.max(outMin, Math.min(100, shape.outMax));
         const center = (outMin + outMax) / 2;
-        const gain   = shape.expand ? (shape.gain == null ? 0 : shape.gain) : 0;
-
-        const srcCenter = (ax && ax.span > 0) ? (ax.lo + ax.hi) / 2 : 50;
-        const out = center + (pos - srcCenter) * (1 + gain);
+        const out = center + (pos - 50) * r;
         return Math.round(Math.max(outMin, Math.min(outMax, out)));
     }
 
@@ -142,15 +119,16 @@
      *   - sendOnce(true): 한 tick에 여러 축이 동시 트리거되면 단일 TCode 라인으로 합쳐 송신
      */
     class MultiAxisEngine {
-        constructor({ video, axes, onCommand, intensityGetter, shapeGetter, sendOnce = true }) {
+        constructor({ video, axes, onCommand, intensityGetter, axisRatio, shapeGetter, sendOnce = true }) {
             this.video = video;
             this.axes  = axes;             // { L0: {actions, index}, R0: {...}, ... }
             this.onCommand = onCommand;    // (tcodeStr, perAxisDetails[]) => void
-            this.getIntensity = intensityGetter || (() => 1);
+            this.getIntensity = intensityGetter || (() => 1);   // 구버전: L0 에만 곱하는 배율
+            // 축별 페이더 (pulse-axis-core fader.ratio). axis → 비율(1 = 원본) | null(이 축 입력 버림 — AUTO·끄기)
+            // 주면 intensityGetter 대신 이걸 쓴다.
+            this.axisRatio = typeof axisRatio === "function" ? axisRatio : null;
             // 출력 성형 설정. 없으면 기존 동작과 완전히 동일하게 둔다.
             //   outMin/outMax : 장치가 실제로 오갈 범위 (0~100)
-            //   gain          : 그 범위 안에서의 진폭 배율 (강도)
-            //   expand        : 스크립트 자체 진폭을 outMin~outMax로 펴줄지
             this.getShape = shapeGetter || null;
             this.sendOnce = sendOnce;
             this._running = false;
@@ -225,11 +203,12 @@
                     const cur  = ax.actions[ax.index];
                     const next = ax.actions[ax.index + 1];
                     const interp = Math.max(1, Math.round((next.at - cur.at) / rate));
-                    // 출력 성형 (L0만 — 회전축은 그대로)
-                    const isStroke = (k === 'L0');
-                    const scaled = isStroke
-                        ? shapeStroke(next.pos, ax, shape, intensity)
-                        : next.pos;
+                    // 출력 성형 — 축별 페이더가 있으면 모든 축에, 없으면 구버전대로 L0 에만
+                    const r = this.axisRatio ? this.axisRatio(k) : (k === "L0" ? intensity : 1);
+                    if (r === null) { ax.index++; continue; }     // AUTO·끄기 축: 인덱스만 넘긴다
+                    const scaled = (k === "L0")
+                        ? shapeStroke(next.pos, ax, shape, r)
+                        : Math.round(50 + (next.pos - 50) * r);
                     const pos = Math.max(0, Math.min(99, scaled));
                     if (latest) skipped++;
                     latest = { axis: k, pos, interp, atMs: next.at, skipped: 0 };
@@ -269,8 +248,6 @@
         // UI 미리보기가 엔진과 **같은 계산**을 쓰도록 노출한다.
         // 따로 구현하면 공식이 바뀔 때 미리보기만 조용히 어긋난다.
         shapeStroke,
-        MIN_EXPAND_SPAN,
-        gainRange,                // 관리자가 정한 강도 범위 (%)
         splitFunscriptPath,
         AXIS_DEFS,
     };

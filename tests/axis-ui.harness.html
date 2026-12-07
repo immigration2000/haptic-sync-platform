@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!-- 축별 페이더 화면 점검용 — 서버 없이 가짜 기기·가짜 영상으로 패널·안내 팝업·엔진 필터를 확인한다.
+     정적 서버로 저장소 루트를 열고 /tests/axis-ui.harness.html 로 접속. 기기로 나갈 줄은 오른쪽 로그에 찍힌다. -->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>axis ui harness</title>
+<link rel="stylesheet" href="/public/css/theme.css">
+<style>body{background:var(--bg-1);color:var(--tx-1);font-family:var(--font-sans);display:flex;gap:20px;padding:16px;flex-wrap:wrap}
+#p{width:320px;background:var(--bg-2);padding:14px;border-radius:12px}#log{flex:1;min-width:260px;font:12px var(--font-mono);white-space:pre-wrap}
+button.h{margin:4px 4px 0 0}</style></head><body>
+<div><div id="p"></div>
+<button class="h" id="conn">기기 연결(가짜)</button><button class="h" id="play">재생 1틱</button><button class="h" id="clr">쿠키 지우기</button></div>
+<div id="log"></div>
+<script src="/public/js/core/pulse-axis-core.js"></script>
+<script src="/public/js/core/pulse-axis-ui.js"></script>
+<script src="/public/js/core/funscript.js"></script>
+<script>
+var logEl = document.getElementById('log');
+var listeners = [], connected = false;
+var Dev = { send: function (l) { logEl.textContent = '→ ' + l + '\n' + logEl.textContent; },
+  getStatus: function () { return { connected: connected }; }, onChange: function (cb) { listeners.push(cb); } };
+var fader = PulseAxisCore.createFader({ send: Dev.send, storage: PulseAxisUI.cookieStorage() });
+PulseAxisUI.mount(document.getElementById('p'), fader, { sourceLabel: '스크립트' });
+PulseAxisUI.bindDevice(Dev, fader, { sourceLabel: '스크립트' });
+// 스크립트에 L0·R1 만 있는 콘텐츠
+var axes = {
+  L0: PulseFunscript.buildAxis([{ at: 0, pos: 10 }, { at: 100, pos: 90 }, { at: 200, pos: 10 }, { at: 300, pos: 90 }]),
+  R1: PulseFunscript.buildAxis([{ at: 0, pos: 50 }, { at: 100, pos: 80 }, { at: 200, pos: 20 }, { at: 300, pos: 80 }]),
+};
+fader.AXES.forEach(function (a) { fader.setAvailable(a, !!axes[a]); });
+var video = { currentTime: 0, paused: false, ended: false, playbackRate: 1 };
+var eng = new PulseFunscript.MultiAxisEngine({ video: video, axes: axes, axisRatio: function (k) { return fader.ratio(k); },
+  shapeGetter: function () { return { outMin: 0, outMax: 100 }; }, onCommand: function (c) { Dev.send(c); } });
+document.getElementById('conn').onclick = function () { connected = true; listeners.forEach(function (cb) { cb(Dev.getStatus()); }); };
+document.getElementById('play').onclick = function () { video.currentTime += 0.101; eng._tick(); };
+document.getElementById('clr').onclick = function () { document.cookie = 'pulse_axes=; max-age=0; path=/'; location.reload(); };
+</script></body></html>

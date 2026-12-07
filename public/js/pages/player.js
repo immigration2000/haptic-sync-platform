@@ -6,13 +6,10 @@
     const video = document.getElementById('player-video');
     const fsAxesLbl = document.getElementById('fs-axes');
     const devStatusEl = document.getElementById('player-dev-status');
-    const intensitySlider = document.getElementById('intensity-slider');
-    const intensityValue  = document.getElementById('intensity-value');
     const outMinSlider    = document.getElementById('out-min-slider');
     const outMinValue     = document.getElementById('out-min-value');
     const outMaxSlider    = document.getElementById('out-max-slider');
     const outMaxValue     = document.getElementById('out-max-value');
-    const expandToggle    = document.getElementById('expand-toggle');
     const fsSpanLabel     = document.getElementById('fs-span-label');
     const strokeReset     = document.getElementById('stroke-reset');
     const vizLimit        = document.getElementById('viz-limit');
@@ -21,7 +18,7 @@
     const vizSrc          = document.getElementById('viz-src');
     const vizSrcLbl       = document.getElementById('viz-src-lbl');
     const vizText         = document.getElementById('viz-text');
-    const gainRow         = document.getElementById('gain-row');
+    const axisPanelEl     = document.getElementById('axis-panel');
     const vRange          = document.getElementById('vlimit');
     const vFill           = document.getElementById('v-fill');
     const vThumbMin       = document.getElementById('v-thumb-min');
@@ -192,12 +189,22 @@
     // VR 재투영 시작 — 위의 const/함수 정의가 모두 끝난 뒤 호출 (TDZ 회피)
     if (CFG.type === 'vr') initVRReproject(video);
 
-    let intensity = 1.0;
     let engine = null;
 
-    if (!window.PulseDevice || !window.PulseFunscript) return;
+    if (!window.PulseDevice || !window.PulseFunscript || !window.PulseAxisCore) return;
     const Dev = window.PulseDevice;
     const FS  = window.PulseFunscript;
+
+    // ─── 축별 AUTO 페이더 (pulse-axis-core / pulse-axis-ui) ───
+    // 설정은 쿠키 1벌(브라우저 공통). 스크립트를 불러오면 있는 축만 [스크립트] 칸이 켜진다.
+    const fader = window.PulseAxisCore.createFader({
+        send: (line) => Dev.send(line),
+        storage: window.PulseAxisUI ? window.PulseAxisUI.cookieStorage() : null,
+    });
+    if (window.PulseAxisUI) {
+        window.PulseAxisUI.mount(axisPanelEl, fader, { sourceLabel: '스크립트' });
+        window.PulseAxisUI.bindDevice(Dev, fader, { sourceLabel: '스크립트' });
+    }
 
     // 디바이스 상태 표시
     function renderDev(s) {
@@ -210,19 +217,20 @@
     renderDev(Dev.getStatus());
     Dev.onChange(renderDev);
 
-    // ─── 스트로크 제어 (최소·최대·강도·자동확장) ───────────────
+    // ─── 스트로크 범위 (최소·최대) ───────────────
+    // 강도·자동확장은 2026-12 축별 페이더로 대체됐다 (L0 페이더 = 크기).
     // 설정은 기기·취향에 묶이므로 브라우저에 저장한다 (VR 재투영 설정과 같은 방식)
     const STROKE_KEY = 'pulse_stroke_cfg';
-    const STROKE_DEFAULT = { outMin: 0, outMax: 100, gain: 0, expand: true };   // gain 0 = 원본 그대로
+    const STROKE_DEFAULT = { outMin: 0, outMax: 100 };
 
     // 두 손잡이의 최소 간격. 0이면 겹쳐서 **다시 잡을 수 없는 막다른 상태**가 된다.
-    // (funscript.js의 MIN_EXPAND_SPAN과는 다른 값이다 — 저건 '스크립트 진폭'의 하한)
     const MIN_SPAN = 10;
 
     let stroke = Object.assign({}, STROKE_DEFAULT);
     try {
         const saved = JSON.parse(localStorage.getItem(STROKE_KEY) || 'null');
-        if (saved) stroke = Object.assign(stroke, saved);
+        // 범위만 가져온다. 예전 버전이 저장한 gain·expand(강도)는 무시한다.
+        if (saved) { stroke.outMin = saved.outMin; stroke.outMax = saved.outMax; }
     } catch (_) {}
     // 이전 버전이 저장해둔 잘못된 값(예: 0~0)을 여기서 바로잡는다.
     // 안 하면 화면을 열자마자 막다른 상태로 시작한다.
@@ -255,9 +263,6 @@
         }
         stroke.outMin = lo;
         stroke.outMax = hi;
-        stroke.gain   = parseInt(intensitySlider.value, 10) / 100;
-        stroke.expand = !!expandToggle.checked;
-        intensity = stroke.gain;           // 하위호환 경로에서도 같은 값을 쓰도록
         renderStroke();
         saveStroke();
     }
@@ -272,14 +277,6 @@
         }
         if (vThumbMin) vThumbMin.style.bottom = stroke.outMin + '%';
         if (vThumbMax) vThumbMax.style.bottom = stroke.outMax + '%';
-        const gpct = Math.round(stroke.gain * 100);
-        intensityValue.textContent = (gpct > 0 ? '+' : '') + gpct + '%';
-
-        // 자동확장이 꺼지면 강도는 의미가 없다 → 함께 비활성
-        const on = !!stroke.expand;
-        if (gainRow) gainRow.classList.toggle('is-off', !on);
-        intensitySlider.disabled = !on;
-
         renderViz();
     }
 
@@ -348,10 +345,17 @@
             return;
         }
 
+        // L0 가 AUTO·끄기면 스크립트를 따르지 않는다 — 막대 대신 상태를 말로 보여준다
+        const r = fader.ratio('L0');
+        if (r === null) {
+            vizActual.style.bottom = vizActual.style.height = '0%';
+            if (vizText) vizText.textContent = fader.get('L0').mode === 'auto'
+                ? 'L0 AUTO — 기기가 스스로 움직입니다' : 'L0 끄기 — 가운데 정지';
+            return;
+        }
         // 원본의 최저·최고를 통과시키면 그게 곧 도달 가능한 양 끝이다.
-        // (확장 ON/OFF, 안전 임계 미달까지 shapeStroke가 알아서 반영)
-        const a = FSx.shapeStroke(strokeAxis.lo, strokeAxis, stroke, stroke.gain);
-        const b = FSx.shapeStroke(strokeAxis.hi, strokeAxis, stroke, stroke.gain);
+        const a = FSx.shapeStroke(strokeAxis.lo, strokeAxis, stroke, r);
+        const b = FSx.shapeStroke(strokeAxis.hi, strokeAxis, stroke, r);
         const lo = Math.max(0, Math.min(99, Math.min(a, b)));
         const hi = Math.max(0, Math.min(99, Math.max(a, b)));
 
@@ -369,31 +373,19 @@
         }
 
         const ratio = strokeAxis.span > 0 ? (hi - lo) / strokeAxis.span : 0;
-        const blocked = stroke.expand && strokeAxis.span < FSx.MIN_EXPAND_SPAN;
-
-
         if (vizText) {
             const mid = ((lo + hi) / 2).toFixed(0);
-            vizText.textContent = `실제 ${lo}~${hi} · 중심 ${mid} · 원본 대비 ${ratio.toFixed(2)}배`
-                + (blocked ? '  ⚠ 원본 진폭이 좁아 확장 안 함' : '');
+            vizText.textContent = `실제 ${lo}~${hi} · 중심 ${mid} · 원본 대비 ${ratio.toFixed(2)}배`;
         }
     }
+    fader.onChange(renderViz);
 
-    const strokeUIReady = !!(outMinSlider && outMaxSlider && intensitySlider && expandToggle);
+    const strokeUIReady = !!(outMinSlider && outMaxSlider);
 
     function pushToUI() {
         if (!strokeUIReady) return;
         outMinSlider.value    = stroke.outMin;
         outMaxSlider.value    = stroke.outMax;
-        if (window.PulseFunscript && window.PulseFunscript.gainRange) {
-            const gr = window.PulseFunscript.gainRange();     // 관리자 설정 범위
-            intensitySlider.min = String(gr.min);
-            intensitySlider.max = String(gr.max);
-            stroke.gain = Math.max(gr.min, Math.min(gr.max, stroke.gain * 100)) / 100;
-        }
-        intensitySlider.value = Math.round(stroke.gain * 100);
-        expandToggle.checked  = stroke.expand;
-        intensity = stroke.gain;
         renderStroke();
     }
     pushToUI();
@@ -401,8 +393,6 @@
     if (strokeUIReady) {
         outMinSlider.addEventListener('input', () => pullFromUI('min'));
         outMaxSlider.addEventListener('input', () => pullFromUI('max'));
-        intensitySlider.addEventListener('input', () => pullFromUI('gain'));
-        expandToggle.addEventListener('change', () => pullFromUI('expand'));
     }
 
     strokeReset && strokeReset.addEventListener('click', () => {
@@ -423,20 +413,18 @@
 
         // 스크립트가 실제로 쓰는 폭을 보여준다 — "왜 조금만 움직이는지"가 여기서 드러난다
         const L0 = axes.L0;
-        if (L0 && fsSpanLabel) {
-            fsSpanLabel.textContent = L0.span >= 10 ? '' : '원본 진폭이 너무 좁아 자동 확장은 적용되지 않습니다.';
-        } else if (fsSpanLabel) {
-            fsSpanLabel.textContent = 'L0 스트로크 축 없음';
-        }
+        if (fsSpanLabel) fsSpanLabel.textContent = L0 ? '' : 'L0 스트로크 축 없음';
+
+        // 스크립트에 있는 축만 [스크립트] 칸을 켠다
+        for (const a of fader.AXES) fader.setAvailable(a, !!axes[a]);
 
         strokeAxis = L0 || null;
-        // 원본 진폭·속도를 알게 된 시점이라 강도 상한을 여기서 다시 계산해야 한다
         renderStroke();
 
         engine = new FS.MultiAxisEngine({
             video,
             axes,
-            intensityGetter: () => intensity,
+            axisRatio: (k) => fader.ratio(k),       // AUTO·끄기 축은 null → 스크립트 무시
             shapeGetter: () => stroke,
             sendOnce: true,
             onCommand: (cmd, triggered) => {
@@ -454,8 +442,13 @@
     });
 
     video.addEventListener('seeking', () => { engine && engine.resync(); });
-    video.addEventListener('pause',   () => { Dev.send('L050I300'); if (vizMarker) vizMarker.style.opacity = '0.3'; });
-    video.addEventListener('ended',   () => { Dev.send('L050I500'); if (vizMarker) vizMarker.style.opacity = '0'; });
+    // 스크립트 시작·끝 리셋 (4축 중앙, 1초). AUTO 축은 리셋하면 풀리므로 뺀다.
+    // 일시정지는 스크립트를 따르던 축만 중앙으로 — AUTO·끄기 축에는 아무것도 보내지 않는다.
+    let started = false;
+    const sendLine = (l) => { if (l) Dev.send(l); };
+    video.addEventListener('play',    () => { if (!started) { started = true; sendLine(fader.resetLine()); } });
+    video.addEventListener('pause',   () => { if (!video.ended) sendLine(fader.pauseLine()); if (vizMarker) vizMarker.style.opacity = '0.3'; });
+    video.addEventListener('ended',   () => { started = false; sendLine(fader.resetLine()); if (vizMarker) vizMarker.style.opacity = '0'; });
 
     // 시청 위치 트래킹 (5초마다, 그리고 종료/이탈 시)
     let saveTimer = setInterval(saveProgress, 5000);

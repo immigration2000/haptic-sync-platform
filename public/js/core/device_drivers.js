@@ -53,10 +53,10 @@
         if (!activeId) activeId = d.id;   // 첫 등록 드라이버가 기본
     }
 
-    // ── 기본 드라이버: TCode V3 (OSR2 · SR6 · TempestMAX · PULSE) ─────────────
+    // ── 기본 드라이버: TCode V4+ (id 는 저장값 호환 위해 tcode_v3 유지) (OSR2 · SR6 · TempestMAX · PULSE) ─────────────
     register({
         id: 'tcode_v3',
-        name: 'TCode V3 (OSR2 · SR6 · PULSE)',
+        name: 'TCode V4+ (OSR2 · SR6 · PULSE)',
         serialBaud: 115200,          // TCode 기기 표준. 9600이면 포트는 열리지만 기기가 명령을 못 읽어 안 움직임.
         ble: {
 			service: '2d10a187-a483-4a60-8ca2-59b7d1704146', txChar: '216f3732-6f41-4fde-98fa-e3033a2ace80',	// ESP32

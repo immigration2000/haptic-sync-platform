@@ -21,9 +21,9 @@
 (function () {
     const KEY_INTENT = 'pulse_device_intent';
 
-    // 활성 하드웨어 드라이버 (device_drivers.js). 미로드 시 TCode V3 폴백.
+    // 활성 하드웨어 드라이버 (device_drivers.js). 미로드 시 TCode V4+ 폴백 (id tcode_v3 유지).
     const FALLBACK_DRIVER = {
-        id: 'tcode_v3', name: 'TCode V3', serialBaud: 115200,   // TCode 표준 (9600이면 기기가 명령 못 읽음)
+        id: 'tcode_v3', name: 'TCode V4+', serialBaud: 115200,   // TCode 표준 (9600이면 기기가 명령 못 읽음)
         ble: {
 			service: '2d10a187-a483-4a60-8ca2-59b7d1704146', txChar: '216f3732-6f41-4fde-98fa-e3033a2ace80',	// ESP32
 		//	service: '6e400001-b5a3-f393-e0a9-e50e24dcca9e', txChar: '6e400002-b5a3-f393-e0a9-e50e24dcca9e',	// NUS; Nordic UART Service
@@ -609,8 +609,17 @@
     }
 
     /** 입력 → 출력 복사. 내용은 **그대로** 보내되, 보내는 때만 조절한다. */
+    // 릴레이 필터 — 입력 줄을 출력 전에 바꾸거나('' 이면 버림) 축을 감지한다.
+    // 축별 AUTO 페이더(pulse-axis-core filterLine)가 쓴다. 원격 보안 필터(sendRemote)와는 무관하다.
+    let relayFilter = null;
+    function setRelayFilter(fn) { relayFilter = (typeof fn === 'function') ? fn : null; }
+
     function relay(line) {
         if (!relayOn || !state.connected) return;
+        if (relayFilter) {
+            try { line = relayFilter(line); } catch (_) {}
+            if (!line) return;
+        }
         const now = Date.now();
 
         // 🔴 대기 타이머가 살아있는 채로 새 줄을 보내면 **지나간 줄이 뒤에 나간다**(위치 역전).
@@ -908,6 +917,7 @@
         connectBluetoothInput,
         disconnectInput,
         setRelay,
+        setRelayFilter,
         getInputStatus,
         get inputConnected() { return inState.connected; },
         onInput(cb) { inputListeners.add(cb); return () => inputListeners.delete(cb); },

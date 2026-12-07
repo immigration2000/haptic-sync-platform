@@ -52,13 +52,9 @@
     <%- include('components/footer') %>
 </div>
 
-<script>window.PULSE_TUNING = {
-    gainMin: <%= typeof strokeGainMin !== 'undefined' ? strokeGainMin : -80 %>,
-    gainMax: <%= typeof strokeGainMax !== 'undefined' ? strokeGainMax :  80 %>
-};</script>
-<script src="/js/core/device_drivers.js?v=blefilter"></script>
-<script src="/js/core/device.js?v=relay5"></script>
-<script src="/js/core/funscript.js?v=ratevol"></script>
+<script src="/js/core/device_drivers.js?v=axis1"></script>
+<script src="/js/core/device.js?v=axis1"></script>
+<script src="/js/core/funscript.js?v=axis1"></script>
 <script src="/js/core/header.js?v=mdev1"></script>
 <script src="/js/core/no_download.js?v=1"></script>
 <%- typeof script !== 'undefined' ? script : '' %>
