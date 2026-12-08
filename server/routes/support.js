@@ -107,6 +107,11 @@ router.get('/demo', (req, res) => {
     res.render('support/demo', { layout: false });
 });
 
+// 축별 AUTO 페이더 실기기 점검 — 영상 없이 화면 안의 4축 테스트 스크립트로 돈다. 시연 화면과 같은 조건.
+router.get('/axis-test', (req, res) => {
+    res.render('support/axis_test', { layout: false });
+});
+
 // FAQ / 디바이스 가이드
 router.get('/faq',          (req, res) => res.render('support/faq',    { title: 'FAQ' }));
 router.get('/device-guide', (req, res) => res.render('support/device', { title: '디바이스 연결 가이드' }));

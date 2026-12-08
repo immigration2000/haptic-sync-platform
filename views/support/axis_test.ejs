@@ -1,0 +1,239 @@
+<%# 축별 AUTO 페이더 실기기 점검 화면 (2026-12-08)
+    · 영상·DB 없이 화면 안에서 만든 4축 테스트 스크립트(L0·R0·R1·R2)를 재생 화면과 같은 엔진으로 돌린다.
+    · 재생 화면과 똑같이: 시작·끝 리셋 / 일시정지 시 스크립트 축만 중앙 / 축별 페이더(pulse-axis-core).
+    · 기기 로직은 PulseDevice 그대로. 새 전송 경로 없음. 오른쪽 로그는 실제로 기기에 쓴 줄(진단 로그 'out').
+    · layout:false (헤더 없음). 출입 게이트는 그대로 적용된다. %>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14141A">
+<title>축 테스트 · REALHAGE</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<style>
+:root{--bg:#14141A;--card:#1E1E27;--line:#2E2E3A;--text:#F2F2F5;--dim:#9A9AAB;--ok:#3DDC84;--warn:#FFB020;--bad:#FF4D5E;--acc:#7C6CFF}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,'Segoe UI','Noto Sans KR',sans-serif}
+body{padding:14px;max-width:1200px;margin:0 auto}
+h1{font-size:18px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
+h1 a{font-size:12px;color:var(--dim);font-weight:400;text-decoration:none}
+h2{font-size:14px;color:var(--dim);margin:0 0 10px;font-weight:600}
+.grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.grid{grid-template-columns:minmax(0,360px) minmax(0,1fr) minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+button{min-height:40px;border:none;border-radius:10px;padding:8px 12px;background:var(--acc);color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--dim);font-weight:500}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row > button{flex:1;min-width:0}
+.dev{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:#555}
+.dev.on .dot{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.clock{font:600 22px ui-monospace,Consolas,monospace;text-align:center;margin:8px 0}
+.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.bar{height:110px;background:#15151c;border-radius:8px;position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;right:0;bottom:0;background:var(--ok);transition:height .15s}
+.bar.off i{background:#555}
+.bars span{display:block;text-align:center;font-size:11px;color:var(--dim);margin-top:4px}
+#log{font:12px ui-monospace,Consolas,monospace;white-space:pre-wrap;max-height:260px;overflow:auto;background:#101016;border-radius:8px;padding:8px;margin:0}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.quick button{font:600 12px ui-monospace,Consolas,monospace;min-height:34px;background:#2A2A36}
+ol{margin:0;padding-left:20px;font-size:13px;line-height:1.55}
+ol li{margin-bottom:8px}
+ol li label{cursor:pointer}
+ol code{background:#2A2A36;padding:0 4px;border-radius:4px;font-size:12px}
+.stop{width:100%;margin-top:10px;background:var(--bad);font-size:18px;min-height:52px}
+.note{font-size:12px;color:var(--dim);margin:8px 0 0}
+</style>
+</head>
+<body>
+<h1><span><a href="/support/demo" style="margin-right:8px">←</a>축별 AUTO 실기기 점검</span><a href="/support/device-lab">진단 창 →</a></h1>
+
+<div class="grid">
+  <!-- 1열: 기기 · 재생 · 페이더 -->
+  <div>
+    <div class="card">
+      <h2>① 기기</h2>
+      <div class="dev" id="dev"><span class="dot"></span><span id="dev-name">연결 안 됨</span></div>
+      <div class="row">
+        <button id="c-usb">USB 연결</button>
+        <button id="c-ble">블루투스 연결</button>
+        <button id="c-off" class="ghost" style="display:none">해제</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h2>② 테스트 스크립트 (4축 · 60초 반복)</h2>
+      <div class="clock" id="clock">0.0 s · 정지</div>
+      <div class="row">
+        <button id="p-play">▶ 재생</button>
+        <button id="p-pause" class="ghost">⏸ 일시정지</button>
+        <button id="p-end" class="ghost">⏹ 끝</button>
+      </div>
+      <div class="bars">
+        <div><div class="bar" id="b-L0"><i></i></div><span>L0 왕복</span></div>
+        <div><div class="bar" id="b-R0"><i></i></div><span>R0 회전</span></div>
+        <div><div class="bar" id="b-R1"><i></i></div><span>R1 좌우</span></div>
+        <div><div class="bar" id="b-R2"><i></i></div><span>R2 앞뒤</span></div>
+      </div>
+      <p class="note">막대 = 실제로 기기에 보낸 위치. L0 1초 · R0 2초 · R1 3초 · R2 4초 주기로 끝↔끝.</p>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h2>③ 축별 움직임</h2>
+      <div id="axis-panel"></div>
+      <button class="stop" id="stop">■ 정지 (AUTO 포함 전부 중앙)</button>
+    </div>
+  </div>
+
+  <!-- 2열: 점검 순서 -->
+  <div class="card">
+    <h2>점검 순서 — 하나씩 체크</h2>
+    <ol id="steps">
+      <li><label><input type="checkbox"> <b>연결</b> — USB/블루투스로 연결. 처음이면 안내 팝업이 1번 뜬다. 오른쪽 로그에 AUTO 축 외엔 아무것도 안 나가야 한다.</label></li>
+      <li><label><input type="checkbox"> <b>스크립트 4축</b> — ▶ 재생. 로그 첫 줄 <code>L050I1000 R050I1000 R150I1000 R250I1000</code>. 기기가 4방향 모두 움직이는지. 축마다 [끄기]를 눌러 <b>어느 축이 어떤 움직임인지</b> 하나씩 확인.</label></li>
+      <li><label><input type="checkbox"> <b>크기</b> — 스크립트 상태에서 L0 페이더를 50%로 놓기 → 움직임 폭이 절반(로그 위치 <code>L095</code>↔<code>L005</code> 가 <code>L072</code>↔<code>L028</code> 근처로).</label></li>
+      <li><label><input type="checkbox"> <b>L0 AUTO</b> — L0 [AUTO] → 로그 <code>L0AUTOI1100</code> <b>1번만</b>. 기기가 스스로 왕복하고, 로그에서 L0 스크립트 줄이 사라지는지(R축은 계속).</label></li>
+      <li><label><input type="checkbox"> <b>L0 속도</b> — 페이더를 끌다가 놓기. 끄는 동안 로그가 늘지 않고, 놓을 때 1줄. 0% <code>I2000</code>(느림, 멈추면 안 됨) / 100% <code>I0200</code>(빠름).</label></li>
+      <li><label><input type="checkbox"> <b>R축 AUTO</b> — R0·R1·R2 [AUTO] → <code>R0AUTOA50</code> 등 1줄씩. L0 AUTO 와 함께 연동되는지. 100%로 놓으면 <code>A99</code>(A100 아님).</label></li>
+      <li><label><input type="checkbox"> <b>일시정지</b> — ⏸. 스크립트 축만 중앙 줄(<code>…I300</code>). AUTO 축으로는 아무것도 안 나간다 → 기기가 AUTO 를 계속하는지 확인.</label></li>
+      <li><label><input type="checkbox"> <b>★ AUTO 해제</b> — L0 를 [스크립트]로 → 로그 <code>L050I1000</code>. <b>기기가 AUTO 를 멈추고 중앙으로 가는지</b> (가장 중요 — 별도 해제 명령이 없다). 재생 중이면 다시 스크립트를 따라가야 한다.</label></li>
+      <li><label><input type="checkbox"> <b>끄기</b> — 축 [끄기] → 그 축 리셋 줄, 중앙에 정지.</label></li>
+      <li><label><input type="checkbox"> <b>정지 버튼</b> — AUTO 를 켠 채 ■ 정지 → AUTO 축이 [끄기]로 바뀌고 전부 중앙.</label></li>
+      <li><label><input type="checkbox"> <b>다시 연결</b> — AUTO 를 켠 채 새로고침 → 다시 연결하면 AUTO 명령이 1번 다시 나가고 설정이 유지된다.</label></li>
+    </ol>
+    <p class="note">이상한 점은 단계 번호 + 오른쪽 로그를 복사해서 알려 주세요. [로그 복사] 버튼이 있습니다.</p>
+  </div>
+
+  <!-- 3열: 로그 · 직접 명령 -->
+  <div class="card">
+    <h2>기기로 나간 줄 (최근 것이 위 · 정규화 전 표기 — 실제 와이어는 위치 3자리, 예: L050→L0500)</h2>
+    <pre id="log">—</pre>
+    <div class="row" style="margin-top:8px">
+      <button id="log-copy" class="ghost">로그 복사</button>
+      <button id="log-clear" class="ghost">지우기</button>
+    </div>
+    <h2 style="margin-top:14px">직접 보내기 (명령 형식 확인용)</h2>
+    <div class="quick">
+      <button data-c="L0AUTOI2000">L0AUTOI2000</button>
+      <button data-c="L0AUTOI0200">L0AUTOI0200</button>
+      <button data-c="R0AUTOA50">R0AUTOA50</button>
+      <button data-c="R1AUTOA50">R1AUTOA50</button>
+      <button data-c="R2AUTOA50">R2AUTOA50</button>
+      <button data-c="L050I1000 R050I1000 R150I1000 R250I1000">4축 리셋</button>
+    </div>
+    <p class="note">직접 보내기는 페이더 상태를 바꾸지 않는다(화면과 기기가 달라질 수 있음). 끝나면 [■ 정지].</p>
+  </div>
+</div>
+
+<script src="/js/core/device_drivers.js?v=axis1"></script>
+<script src="/js/core/device.js?v=axis1"></script>
+<script src="/js/core/funscript.js?v=axis1"></script>
+<script src="/js/core/pulse-axis-core.js?v=1"></script>
+<script src="/js/core/pulse-axis-ui.js?v=1"></script>
+<script>
+(function () {
+  var D = PulseDevice, FS = PulseFunscript;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ── 기기 ──
+  $('c-usb').onclick = function () { D.connectSerial().catch(function (e) { alert(e.message || e); }); };
+  $('c-ble').onclick = function () { D.connectBluetooth().catch(function (e) { if (!/cancel|chosen/i.test(String(e))) alert(e.message || e); }); };
+  $('c-off').onclick = function () { D.disconnect(); };
+  function draw(s) {
+    $('dev').classList.toggle('on', !!s.connected);
+    $('dev-name').textContent = s.connected ? (s.portLabel || '연결됨') : '연결 안 됨';
+    $('c-usb').style.display = $('c-ble').style.display = s.connected ? 'none' : '';
+    $('c-off').style.display = s.connected ? '' : 'none';
+  }
+  D.onChange(draw); draw(D.getStatus());
+
+  // ── 페이더 (재생 화면과 같은 모듈) ──
+  var AX = { sourceLabel: '스크립트' };
+  var fader = PulseAxisCore.createFader({ send: function (l) { D.send(l); }, storage: PulseAxisUI.cookieStorage() });
+  fader.AXES.forEach(function (a) { fader.setAvailable(a, true); });   // 테스트 스크립트에 4축 모두 있다
+  PulseAxisUI.mount($('axis-panel'), fader, AX);
+  PulseAxisUI.bindDevice(D, fader, AX);
+
+  // ── 4축 테스트 스크립트 — 축마다 주기가 달라 어느 축인지 구분된다 ──
+  var LEN = 60000, PERIOD = { L0: 1000, R0: 2000, R1: 3000, R2: 4000 };
+  function makeAxis(period) {
+    var acts = [], half = period / 2, up = true;
+    for (var t = 0; t <= LEN; t += half) { acts.push({ at: t, pos: up ? 95 : 5 }); up = !up; }
+    return FS.buildAxis(acts, 'test');
+  }
+  var axes = {}; Object.keys(PERIOD).forEach(function (k) { axes[k] = makeAxis(PERIOD[k]); });
+
+  // ── 가짜 영상 시계 — 엔진은 video.currentTime/paused/ended/playbackRate 만 본다 ──
+  var clock = { currentTime: 0, paused: true, ended: false, playbackRate: 1, _base: 0, _at: 0 };
+  function now() { return clock.paused ? clock._base : clock._base + (performance.now() - clock._at) / 1000; }
+  setInterval(function () {
+    var t = now();
+    if (t * 1000 >= LEN) { t = 0; clock._base = 0; clock._at = performance.now(); engine.resync(); }   // 반복
+    clock.currentTime = t;
+    $('clock').textContent = t.toFixed(1) + ' s · ' + (clock.paused ? '정지' : '재생');
+  }, 50);
+
+  var engine = new FS.MultiAxisEngine({
+    video: clock, axes: axes,
+    axisRatio: function (k) { return fader.ratio(k); },
+    sendOnce: true,
+    onCommand: function (cmd) { D.send(cmd); },
+  });
+  engine.start();
+
+  var started = false;
+  function line(l) { if (l) D.send(l); }
+  $('p-play').onclick = function () {
+    if (!clock.paused) return;
+    if (!started) { started = true; line(fader.resetLine()); }
+    clock._at = performance.now(); clock.paused = false; clock.ended = false; engine.resync();
+  };
+  $('p-pause').onclick = function () {
+    if (clock.paused) return;
+    clock._base = now(); clock.paused = true;
+    line(fader.pauseLine());
+  };
+  $('p-end').onclick = function () {
+    clock.paused = true; clock._base = 0; clock.currentTime = 0; started = false;
+    line(fader.resetLine()); engine.resync();
+  };
+  $('stop').onclick = function () {
+    clock._base = now(); clock.paused = true;
+    fader.AXES.forEach(function (a) { if (fader.get(a).mode === 'auto') fader.setMode(a, 'off'); });
+    line('L050I600 R050I600 R150I600 R250I600');
+  };
+
+  // ── 로그 + 위치 막대 — 실제로 기기에 쓴 줄만 (진단 로그 'out') ──
+  var logLines = [];
+  function tstamp() { var d = new Date(); return d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0'); }
+  D.onLog(function (e) {
+    if (!e || e.dir !== 'out') return;
+    logLines.unshift(tstamp() + '  ' + e.text);
+    if (logLines.length > 200) logLines.length = 200;
+    $('log').textContent = logLines.slice(0, 60).join('\n');
+    String(e.text).split(/\s+/).forEach(function (t) {
+      var m = /^([LR][0-9])(\d+)(?:I\d+)?$/.exec(t);
+      if (!m) return;
+      var el = $('b-' + m[1]); if (!el) return;
+      el.querySelector('i').style.height = (parseFloat('0.' + m[2]) * 100).toFixed(0) + '%';
+    });
+  });
+  // AUTO·끄기 축은 막대를 회색으로
+  function shade() { fader.AXES.forEach(function (a) { $('b-' + a).classList.toggle('off', fader.ratio(a) === null); }); }
+  fader.onChange(shade); shade();
+
+  $('log-copy').onclick = function () {
+    var txt = logLines.join('\n');
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(
+      function () { $('log-copy').textContent = '복사됨'; setTimeout(function () { $('log-copy').textContent = '로그 복사'; }, 1500); },
+      function () { prompt('복사하세요', txt); });
+  };
+  $('log-clear').onclick = function () { logLines = []; $('log').textContent = '—'; };
+  document.querySelectorAll('.quick button').forEach(function (b) {
+    b.onclick = function () { if (!D.isConnected) { alert('기기를 먼저 연결하세요'); return; } D.send(b.getAttribute('data-c')); };
+  });
+})();
+</script>
+</body>
+</html>
