@@ -30,6 +30,7 @@ h1 a{font-size:12px;color:var(--dim);font-weight:400;text-decoration:none}
 .dot{width:10px;height:10px;border-radius:50%;background:#555;flex:none}
 .on .dot{background:var(--ok);box-shadow:0 0 8px var(--ok)}
 .dev button{margin-top:auto}
+.dev button.usb{margin-top:0;min-height:40px;padding:8px 6px;font-size:13px}
 button{font:inherit;border:0;border-radius:12px;padding:14px 10px;min-height:52px;
   background:var(--acc);color:#fff;font-weight:700;cursor:pointer}
 button:active{transform:scale(.97)}
@@ -116,6 +117,7 @@ button.sel{background:var(--text);color:var(--bg)}
     <div class="role">① 움직이는 기기</div>
     <div class="name"><span class="dot"></span><span id="out-name">연결 안 됨</span></div>
     <button id="out-btn">연결</button>
+    <button class="ghost usb" id="out-usb">🔌 유선(USB) 연결</button>
     <button class="alllink" id="out-all">목록에 안 보이면</button>
   </div>
   <div class="dev" id="d-in">
@@ -239,6 +241,18 @@ button.sel{background:var(--text);color:var(--bg)}
       watchSilence();
     } catch (e) { var w = why(e); w ? say('연결하지 못했습니다. 기기 전원과 폰 블루투스를 확인한 뒤 다시 [연결]을 누르세요. 목록에 없으면 [목록에 안 보이면]을 누르세요. (오류: ' + w + ')') : hush(); }
   }
+  // 유선(USB 시리얼) — PC Chrome·Edge 만 된다(Web Serial). 안드로이드 Chrome 은 지원하지 않아 버튼을 숨긴다.
+  async function connOutUsb() {
+    if (D.isConnected) return;
+    try {
+      say('잠시 후 뜨는 목록에서 ① 움직이는 기기의 USB 포트(예: COM3, CP210x)를 고르고 [연결]을 누르세요', true);
+      await D.connectSerial();
+      keepAwake();
+      say('✅ ① 움직이는 기기가 유선으로 연결됐습니다. 이제 ② 조종하는 기기를 연결하거나 [✋ 손으로 조종]으로 가세요', true, 6000);
+    } catch (e) { var w = why(e); w ? say('유선 연결에 실패했습니다. 케이블과 기기 전원을 확인하고, 다른 프로그램이 포트를 쓰고 있지 않은지 확인하세요. (오류: ' + w + ')') : hush(); }
+  }
+  if (!('serial' in navigator)) $('out-usb').style.display = 'none';
+  $('out-usb').onclick = connOutUsb;
   $('out-btn').onclick = function () { connOut(false); };
   $('out-all').onclick = function () { connOut(true); };
   $('in-btn').onclick  = function () { connIn(false); };
@@ -264,6 +278,7 @@ button.sel{background:var(--text);color:var(--bg)}
     $('out-btn').textContent  = st.connected ? '해제' : '연결';
     $('out-btn').className    = st.connected ? 'ghost' : '';
     $('out-all').style.visibility = st.connected ? 'hidden' : '';
+    if ('serial' in navigator) $('out-usb').style.display = st.connected ? 'none' : '';
 
     $('d-in').classList.toggle('on', !!i.connected);
     $('in-name').textContent = i.connected ? strip(i.label) : '연결 안 됨';
