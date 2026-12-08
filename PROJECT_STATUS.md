@@ -457,7 +457,7 @@ out = clamp(outMin, outMax,  center + (pos - srcCenter) * (1 + gain))
 
 ## 8. 남은 작업 (TODO)
 
-- [ ] **축별 AUTO 페이더 실기기 확인** — AUTO 명령 동작, 리셋으로 AUTO 해제 (§6-14)
+- [ ] **축별 AUTO 페이더 실기기 확인** — AUTO 명령 동작, 리셋으로 AUTO 해제 (§6-14). 점검 화면 `/support/axis-test`(4축 내장 스크립트·점검 11단계)
 - [ ] **하드웨어 코어 모듈화 2단계 (보류, 2026-12-08)** — `pulse-tcode.js`(정규화·원격 검증) · `pulse-relay.js`(축별 병합 릴레이)
       분리, drivers·funscript·axis_sender UMD 화. 공개 API 유지. 실기기 시연 뒤 진행하기로 함.
 
