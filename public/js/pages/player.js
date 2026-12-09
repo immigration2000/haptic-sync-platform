@@ -401,22 +401,37 @@
         saveStroke();
     });
 
+    // ─── 재생 상태 → 페이더 (AUTO 는 재생 중에만 움직인다 — pulse-axis-core 규칙) ───
+    //   처음 재생: AUTO 아닌 축 리셋 + AUTO 축 명령 / 일시정지: 스크립트 축 중앙 + AUTO 축 리셋 / 끝: 4축 리셋
+    // ⚠ 스크립트가 없는 콘텐츠도 이 연결이 있어야 한다 (그때는 4축 모두 AUTO). 그래서 스크립트 로드보다 먼저 건다.
+    let started = false, contentReady = false;   // 스크립트 축을 알기 전엔 재생 신호를 미룬다 (AUTO 4개가 먼저 나갔다 풀리는 것 방지)
+    video.addEventListener('seeking', () => { engine && engine.resync(); });
+    video.addEventListener('play',    () => { if (!contentReady) return; fader.play(!started); started = true; });
+    video.addEventListener('pause',   () => { if (!video.ended) fader.pause(); if (vizMarker) vizMarker.style.opacity = '0.3'; });
+    video.addEventListener('ended',   () => { started = false; fader.end(); if (vizMarker) vizMarker.style.opacity = '0'; });
+    // 자동 재생 등으로 이미 재생 중이면 지금 시작한 것으로 친다
+    // 페이지를 떠날 때 재생 중이면 4축 리셋(AUTO 해제). USB 는 device.js 가 idle 을 쓰고, 블루투스는 여기서 보내 본다(끊기기 전에 나가면 다행).
+    window.addEventListener('pagehide', () => { if (fader.playing) fader.end(); });
+    function syncPlaying() { contentReady = true; if (!video.paused && !video.ended && !fader.playing) { fader.play(!started); started = true; } }
+
     if (!CFG.fsPath) {
-        fsAxesLbl.textContent = '스크립트 없음';
+        fsAxesLbl.textContent = '스크립트 없음 — 4축 AUTO';
+        fader.setContent([]);
+        syncPlaying();
         return;
     }
 
     FS.loadMultiAxis(CFG.fsPath).then((axes) => {
         const present = Object.keys(axes);
-        if (!present.length) { fsAxesLbl.textContent = '로드 실패'; return; }
+        // 로드 실패도 '스크립트 없음'과 같이 다룬다 (4축 AUTO)
+        fader.setContent(present);
+        syncPlaying();
+        if (!present.length) { fsAxesLbl.textContent = '로드 실패 — 4축 AUTO'; return; }
         fsAxesLbl.textContent = present.join(' · ');
 
         // 스크립트가 실제로 쓰는 폭을 보여준다 — "왜 조금만 움직이는지"가 여기서 드러난다
         const L0 = axes.L0;
         if (fsSpanLabel) fsSpanLabel.textContent = L0 ? '' : 'L0 스트로크 축 없음';
-
-        // 스크립트에 있는 축만 [스크립트] 칸을 켠다
-        for (const a of fader.AXES) fader.setAvailable(a, !!axes[a]);
 
         strokeAxis = L0 || null;
         renderStroke();
@@ -441,14 +456,6 @@
         engine.start();
     });
 
-    video.addEventListener('seeking', () => { engine && engine.resync(); });
-    // 스크립트 시작·끝 리셋 (4축 중앙, 1초). AUTO 축은 리셋하면 풀리므로 뺀다.
-    // 일시정지는 스크립트를 따르던 축만 중앙으로 — AUTO·끄기 축에는 아무것도 보내지 않는다.
-    let started = false;
-    const sendLine = (l) => { if (l) Dev.send(l); };
-    video.addEventListener('play',    () => { if (!started) { started = true; sendLine(fader.resetLine()); } });
-    video.addEventListener('pause',   () => { if (!video.ended) sendLine(fader.pauseLine()); if (vizMarker) vizMarker.style.opacity = '0.3'; });
-    video.addEventListener('ended',   () => { started = false; sendLine(fader.resetLine()); if (vizMarker) vizMarker.style.opacity = '0'; });
 
     // 시청 위치 트래킹 (5초마다, 그리고 종료/이탈 시)
     let saveTimer = setInterval(saveProgress, 5000);

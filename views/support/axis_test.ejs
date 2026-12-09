@@ -63,8 +63,13 @@ ol code{background:#2A2A36;padding:0 4px;border-radius:4px;font-size:12px}
     </div>
 
     <div class="card" style="margin-top:12px">
-      <h2>② 테스트 스크립트 (4축 · 60초 반복)</h2>
+      <h2>② 테스트 스크립트 (60초 반복) — 구성을 바꿔 AUTO 규칙 확인</h2>
       <div class="clock" id="clock">0.0 s · 정지</div>
+      <div class="row" style="margin-bottom:8px">
+        <button data-set="all">스크립트 4축</button>
+        <button data-set="l0" class="ghost">L0 만</button>
+        <button data-set="none" class="ghost">스크립트 없음</button>
+      </div>
       <div class="row">
         <button id="p-play">▶ 재생</button>
         <button id="p-pause" class="ghost">⏸ 일시정지</button>
@@ -90,17 +95,17 @@ ol code{background:#2A2A36;padding:0 4px;border-radius:4px;font-size:12px}
   <div class="card">
     <h2>점검 순서 — 하나씩 체크</h2>
     <ol id="steps">
-      <li><label><input type="checkbox"> <b>연결</b> — USB/블루투스로 연결. 처음이면 안내 팝업이 1번 뜬다. 오른쪽 로그에 AUTO 축 외엔 아무것도 안 나가야 한다.</label></li>
-      <li><label><input type="checkbox"> <b>스크립트 4축</b> — ▶ 재생. 로그 첫 줄 <code>L050I1000 R050I1000 R150I1000 R250I1000</code>. 기기가 4방향 모두 움직이는지. 축마다 [끄기]를 눌러 <b>어느 축이 어떤 움직임인지</b> 하나씩 확인.</label></li>
-      <li><label><input type="checkbox"> <b>크기</b> — 스크립트 상태에서 L0 페이더를 50%로 놓기 → 움직임 폭이 절반(로그 위치 <code>L095</code>↔<code>L005</code> 가 <code>L072</code>↔<code>L028</code> 근처로).</label></li>
-      <li><label><input type="checkbox"> <b>L0 AUTO</b> — L0 [AUTO] → 로그 <code>L0AUTOI1100</code> <b>1번만</b>. 기기가 스스로 왕복하고, 로그에서 L0 스크립트 줄이 사라지는지(R축은 계속).</label></li>
-      <li><label><input type="checkbox"> <b>L0 속도</b> — 페이더를 끌다가 놓기. 끄는 동안 로그가 늘지 않고, 놓을 때 1줄. 0% <code>I2000</code>(느림, 멈추면 안 됨) / 100% <code>I0200</code>(빠름).</label></li>
-      <li><label><input type="checkbox"> <b>R축 AUTO</b> — R0·R1·R2 [AUTO] → <code>R0AUTOA50</code> 등 1줄씩. L0 AUTO 와 함께 연동되는지. 100%로 놓으면 <code>A99</code>(A100 아님).</label></li>
-      <li><label><input type="checkbox"> <b>일시정지</b> — ⏸. 스크립트 축만 중앙 줄(<code>…I300</code>). AUTO 축으로는 아무것도 안 나간다 → 기기가 AUTO 를 계속하는지 확인.</label></li>
-      <li><label><input type="checkbox"> <b>★ AUTO 해제</b> — L0 를 [스크립트]로 → 로그 <code>L050I1000</code>. <b>기기가 AUTO 를 멈추고 중앙으로 가는지</b> (가장 중요 — 별도 해제 명령이 없다). 재생 중이면 다시 스크립트를 따라가야 한다.</label></li>
-      <li><label><input type="checkbox"> <b>끄기</b> — 축 [끄기] → 그 축 리셋 줄, 중앙에 정지.</label></li>
-      <li><label><input type="checkbox"> <b>정지 버튼</b> — AUTO 를 켠 채 ■ 정지 → AUTO 축이 [끄기]로 바뀌고 전부 중앙.</label></li>
-      <li><label><input type="checkbox"> <b>다시 연결</b> — AUTO 를 켠 채 새로고침 → 다시 연결하면 AUTO 명령이 1번 다시 나가고 설정이 유지된다.</label></li>
+      <li><label><input type="checkbox"> <b>연결</b> — USB/블루투스로 연결. 처음이면 안내 팝업이 1번 뜬다. <b>재생 전에는 아무것도 나가지 않아야 한다</b>(AUTO 도 재생 중에만 움직인다).</label></li>
+      <li><label><input type="checkbox"> <b>스크립트 4축</b> — [스크립트 4축] → ▶ 재생. 로그 첫 줄 <code>L050I1000 R050I1000 R150I1000 R250I1000</code>. 축마다 [끄기]를 눌러 <b>어느 축이 어떤 움직임인지</b> 확인.</label></li>
+      <li><label><input type="checkbox"> <b>크기</b> — L0 페이더를 50%로 놓기 → 로그 위치 <code>L095</code>↔<code>L005</code> 가 <code>L072</code>↔<code>L028</code> 근처로.</label></li>
+      <li><label><input type="checkbox"> <b>재생 중 AUTO 전환</b> — L0 [AUTO] → <code>L0AUTOI1100</code> 1번, L0 스크립트 줄이 사라짐. 페이더를 끌다 놓으면 놓을 때 1줄. 다시 [스크립트] → <code>L050I1000</code> 후 스크립트를 따라감.</label></li>
+      <li><label><input type="checkbox"> <b>★ 스크립트 없음 = 4축 AUTO</b> — ⏹ 끝 → [스크립트 없음] → 패널이 4축 모두 AUTO(대기). ▶ 재생 → AUTO 4줄(<code>L0AUTOI…</code> <code>R0AUTOA…</code> …), 기기가 4방향 스스로 움직임.</label></li>
+      <li><label><input type="checkbox"> <b>★ 일시정지에서 AUTO 도 멈춤</b> — 재생 중 ⏸ → AUTO 축 리셋 줄(<code>…I1000</code>), 기기 멈춤. ▶ 다시 → AUTO 명령만 다시(리셋 없이).</label></li>
+      <li><label><input type="checkbox"> <b>★ L0 만 있는 스크립트</b> — ⏹ 끝 → [L0 만] → L0 스크립트, R0·R1·R2 AUTO. ▶ 재생 → L0 는 스크립트대로, 나머지는 AUTO.</label></li>
+      <li><label><input type="checkbox"> <b>★ 끈 것 기억</b> — [L0 만] 상태에서 R1 [끄기] → 새로고침 → [L0 만] 이면 R1 은 끄기 그대로. [스크립트 4축] 으로 바꾸면 R1 은 스크립트를 따라감.</label></li>
+      <li><label><input type="checkbox"> <b>데이터 있는 축 선택은 이번만</b> — [스크립트 4축] 에서 L0 [AUTO] → [L0 만] 눌렀다가 다시 [스크립트 4축] → L0 가 스크립트로 돌아와 있다.</label></li>
+      <li><label><input type="checkbox"> <b>정지</b> — 재생 중 ■ 정지 → 4축 리셋, 설정(AUTO/끄기)은 그대로.</label></li>
+      <li><label><input type="checkbox"> <b>재생 중 다시 연결</b> — 재생 중 기기를 해제했다 다시 연결 → AUTO 축 명령이 1번씩 다시 나간다. 멈춘 상태에서 연결하면 아무것도 안 나간다.</label></li>
     </ol>
     <p class="note">이상한 점은 단계 번호 + 오른쪽 로그를 복사해서 알려 주세요. [로그 복사] 버튼이 있습니다.</p>
   </div>
@@ -126,11 +131,11 @@ ol code{background:#2A2A36;padding:0 4px;border-radius:4px;font-size:12px}
   </div>
 </div>
 
-<script src="/js/core/device_drivers.js?v=axis1"></script>
-<script src="/js/core/device.js?v=axis1"></script>
+<script src="/js/core/device_drivers.js?v=axis2"></script>
+<script src="/js/core/device.js?v=axis2"></script>
 <script src="/js/core/funscript.js?v=axis1"></script>
-<script src="/js/core/pulse-axis-core.js?v=1"></script>
-<script src="/js/core/pulse-axis-ui.js?v=1"></script>
+<script src="/js/core/pulse-axis-core.js?v=2"></script>
+<script src="/js/core/pulse-axis-ui.js?v=2"></script>
 <script>
 (function () {
   var D = PulseDevice, FS = PulseFunscript;
@@ -151,7 +156,7 @@ ol code{background:#2A2A36;padding:0 4px;border-radius:4px;font-size:12px}
   // ── 페이더 (재생 화면과 같은 모듈) ──
   var AX = { sourceLabel: '스크립트' };
   var fader = PulseAxisCore.createFader({ send: function (l) { D.send(l); }, storage: PulseAxisUI.cookieStorage() });
-  fader.AXES.forEach(function (a) { fader.setAvailable(a, true); });   // 테스트 스크립트에 4축 모두 있다
+  // 스크립트 축 구성은 아래 [스크립트 구성] 버튼으로 바꾼다 (데이터 없는 축 = AUTO 규칙 확인용)
   PulseAxisUI.mount($('axis-panel'), fader, AX);
   PulseAxisUI.bindDevice(D, fader, AX);
 
@@ -162,7 +167,18 @@ ol code{background:#2A2A36;padding:0 4px;border-radius:4px;font-size:12px}
     for (var t = 0; t <= LEN; t += half) { acts.push({ at: t, pos: up ? 95 : 5 }); up = !up; }
     return FS.buildAxis(acts, 'test');
   }
-  var axes = {}; Object.keys(PERIOD).forEach(function (k) { axes[k] = makeAxis(PERIOD[k]); });
+  var ALL = {}; Object.keys(PERIOD).forEach(function (k) { ALL[k] = makeAxis(PERIOD[k]); });
+  var axes = {};                      // 엔진이 보는 축 (구성에 따라 바뀐다 — 같은 객체를 비우고 채운다)
+  var SETS = { all: ['L0', 'R0', 'R1', 'R2'], l0: ['L0'], none: [] };
+  function useSet(name) {
+    Object.keys(axes).forEach(function (k) { delete axes[k]; });
+    SETS[name].forEach(function (k) { axes[k] = ALL[k]; });
+    fader.setContent(SETS[name]);
+    if (typeof engine !== 'undefined') engine.resync();
+    document.querySelectorAll('[data-set]').forEach(function (b) { b.classList.toggle('ghost', b.getAttribute('data-set') !== name); });
+  }
+  document.querySelectorAll('[data-set]').forEach(function (b) { b.onclick = function () { useSet(b.getAttribute('data-set')); }; });
+  useSet('all');
 
   // ── 가짜 영상 시계 — 엔진은 video.currentTime/paused/ended/playbackRate 만 본다 ──
   var clock = { currentTime: 0, paused: true, ended: false, playbackRate: 1, _base: 0, _at: 0 };
@@ -182,27 +198,26 @@ ol code{background:#2A2A36;padding:0 4px;border-radius:4px;font-size:12px}
   });
   engine.start();
 
+  // 재생 화면과 같은 규칙: 처음 재생 = 리셋 + AUTO / 일시정지 = 스크립트 축 중앙 + AUTO 축 리셋 / 끝 = 4축 리셋
   var started = false;
-  function line(l) { if (l) D.send(l); }
   $('p-play').onclick = function () {
     if (!clock.paused) return;
-    if (!started) { started = true; line(fader.resetLine()); }
     clock._at = performance.now(); clock.paused = false; clock.ended = false; engine.resync();
+    fader.play(!started); started = true;
   };
   $('p-pause').onclick = function () {
     if (clock.paused) return;
     clock._base = now(); clock.paused = true;
-    line(fader.pauseLine());
+    fader.pause();
   };
-  $('p-end').onclick = function () {
+  function endAll() {
     clock.paused = true; clock._base = 0; clock.currentTime = 0; started = false;
-    line(fader.resetLine()); engine.resync();
-  };
-  $('stop').onclick = function () {
-    clock._base = now(); clock.paused = true;
-    fader.AXES.forEach(function (a) { if (fader.get(a).mode === 'auto') fader.setMode(a, 'off'); });
-    line('L050I600 R050I600 R150I600 R250I600');
-  };
+    fader.end(); engine.resync();
+  }
+  $('p-end').onclick = endAll;
+  // 페이지를 떠날 때 재생 중이면 4축 리셋(AUTO 해제). USB 는 device.js 가 idle 을 쓰고, 블루투스는 여기서 보내 본다(끊기기 전에 나가면 다행).
+  window.addEventListener('pagehide', function () { if (fader.playing) fader.end(); });
+  $('stop').onclick = endAll;          // 정지 = 끝과 같다 (AUTO 포함 4축 리셋, 설정은 그대로)
 
   // ── 로그 + 위치 막대 — 실제로 기기에 쓴 줄만 (진단 로그 'out') ──
   var logLines = [];

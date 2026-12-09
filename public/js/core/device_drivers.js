@@ -74,7 +74,8 @@
         },
         init: ['D1', 'L050I500'],
         stop: 'DSTOP',
-        idle: 'L050I300',
+        // 페이지를 떠날 때 보내는 안전 위치. 4축 모두 — R축 AUTO 가 페이지를 떠난 뒤에도 도는 것을 막는다(리셋 = AUTO 해제)
+        idle: 'L050I300 R050I300 R150I300 R250I300',
         encode(cmd) { return enc(normTCode(cmd) + '\n'); },     // 표준 자릿수로 정규화 후 개행 종단
     });
 

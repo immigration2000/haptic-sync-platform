@@ -29,7 +29,7 @@
 		//	service: '6e400001-b5a3-f393-e0a9-e50e24dcca9e', txChar: '6e400002-b5a3-f393-e0a9-e50e24dcca9e',	// NUS; Nordic UART Service
 			write: 'withoutResponse'
 		},
-        init: ['D1', 'L050I500'], stop: 'DSTOP', idle: 'L050I300',
+        init: ['D1', 'L050I500'], stop: 'DSTOP', idle: 'L050I300 R050I300 R150I300 R250I300',   // idle 4축 = AUTO 해제 포함
         encode: (cmd) => new TextEncoder().encode(cmd + '\n'),
     };
     const drv = () => (window.PulseDrivers && window.PulseDrivers.active()) || FALLBACK_DRIVER;

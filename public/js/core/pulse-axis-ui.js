@@ -62,10 +62,9 @@
         document.head.appendChild(s);
     }
 
-    function valueText(axis, st) {
-        if (st.effMode === 'off') return '중앙 정지';
-        if (st.effMode === 'idle') return '입력 없음';
-        if (st.effMode === 'auto') return (axis === 'L0' ? '속도 ' : '비율 ') + st.pct + '%';
+    function valueText(axis, st, playing) {
+        if (st.mode === 'off') return '중앙 정지';
+        if (st.mode === 'auto') return (axis === 'L0' ? '속도 ' : '비율 ') + st.pct + '%' + (playing ? '' : ' · 대기');
         return '크기 ' + st.pct + '%';
     }
 
@@ -105,7 +104,7 @@
 
         const foot = document.createElement('div');
         foot.className = 'pax-foot';
-        foot.innerHTML = '<span>AUTO = 기기가 스스로 움직임</span><button type="button">기본값으로</button>';
+        foot.innerHTML = '<span>AUTO = 재생 중 기기가 스스로 움직임</span><button type="button">기본값으로</button>';
         foot.querySelector('button').addEventListener('click', () => fader.resetAll());
         el.appendChild(foot);
 
@@ -114,17 +113,17 @@
                 const st = fader.get(axis), r = rows[axis];
                 r.btns.forEach((b) => {
                     const m = b.getAttribute('data-m');
-                    const shown = st.effMode === 'idle' ? 'off' : st.mode;   // 입력 없는 src 는 '끄기'처럼 보이게
+                    const shown = st.mode;
                     b.classList.toggle('sel', m === shown);
                     if (m === 'src') {
                         b.disabled = !st.available;
                         b.title = st.available ? '' : (srcLabel + '에 이 축이 없습니다');
                     }
                 });
-                const off = st.effMode === 'off' || st.effMode === 'idle';
+                const off = st.mode === 'off';
                 r.input.disabled = off;
                 if (document.activeElement !== r.input) r.input.value = st.pct;
-                r.val.textContent = valueText(axis, st);
+                r.val.textContent = valueText(axis, st, fader.playing);
             }
         }
         fader.onChange(render);
@@ -148,10 +147,10 @@
             '<ul>' +
             `<li><b>${src}</b> — ${(opts && opts.sourceDesc) || (src === '스트리머' ? '스트리머가 보내는' : '영상에 맞춘')} 움직임을 따라갑니다. ` +
             '막대로 움직임 <b>크기</b>를 줄일 수 있어요 (100% = 원래 그대로).</li>' +
-            '<li><b>AUTO</b> — 기기가 스스로 움직입니다. 막대로 <b>속도</b>를 정해요. 처음에는 중간 속도로 시작합니다.</li>' +
+            '<li><b>AUTO</b> — 재생하는 동안 기기가 스스로 움직입니다. 막대로 <b>속도</b>를 정해요. 처음에는 중간 속도로 시작합니다.</li>' +
             '<li><b>끄기</b> — 그 방향은 가운데에 멈춰 있습니다.</li>' +
             '</ul>' +
-            `<p style="font-size:12px;opacity:.75">${src}에 없는 방향은 ${src} 칸을 고를 수 없어요. 설정은 이 브라우저에 저장됩니다.</p>` +
+            `<p style="font-size:12px;opacity:.75">${src}에 없는 방향은 <b>저절로 AUTO</b>로 움직여요. 그 방향을 끄면 다음에도 꺼진 채로 기억합니다. 설정은 이 브라우저에 저장됩니다.</p>` +
             '<button type="button">알겠어요</button></div>';
         bg.querySelector('button').addEventListener('click', () => { fader.markGuideSeen(); bg.remove(); });
         document.body.appendChild(bg);

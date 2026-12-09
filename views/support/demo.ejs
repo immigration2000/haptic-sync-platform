@@ -84,6 +84,9 @@ button.sel{background:var(--text);color:var(--bg)}
 .axes .pax-modes button{min-height:34px;font-weight:500}
 .axes .pax-modes button.sel{background:var(--acc);border-color:var(--acc)}
 .axes .pax-foot button{min-height:0;width:auto}
+.playbar{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.playbar button{min-height:44px;padding:8px 14px}
+.playbar span{font-size:13px;color:var(--dim)}
 @media (min-width:1000px){
   body{display:grid;grid-template-columns:360px 1fr;grid-template-rows:auto auto 1fr auto auto;column-gap:24px;
     max-width:1280px;margin:0 auto;width:100%;height:100dvh;padding:20px 28px}
@@ -130,6 +133,11 @@ button.sel{background:var(--text);color:var(--bg)}
     <summary>축별 움직임 (AUTO · 끄기 · 크기)</summary>
     <div id="axis-panel"></div>
   </details>
+  <div class="playbar">
+    <button id="ax-play">▶ 시작</button>
+    <button id="ax-pause" class="ghost">⏸ 멈춤</button>
+    <span id="ax-state">멈춤 — AUTO 대기</span>
+  </div>
 </div>
 
 <div id="msg" class="msg"></div>
@@ -171,10 +179,10 @@ button.sel{background:var(--text);color:var(--bg)}
 </div>
 <button class="stop" id="stop">■ 정지</button>
 
-<script src="/js/core/device_drivers.js?v=axis1"></script>
-<script src="/js/core/device.js?v=axis1"></script>
-<script src="/js/core/pulse-axis-core.js?v=1"></script>
-<script src="/js/core/pulse-axis-ui.js?v=1"></script>
+<script src="/js/core/device_drivers.js?v=axis2"></script>
+<script src="/js/core/device.js?v=axis2"></script>
+<script src="/js/core/pulse-axis-core.js?v=2"></script>
+<script src="/js/core/pulse-axis-ui.js?v=2"></script>
 <script>
 (function () {
   var D = window.PulseDevice;
@@ -188,13 +196,33 @@ button.sel{background:var(--text);color:var(--bg)}
     send: function (l) { D.send(l); },
     storage: PulseAxisUI.cookieStorage(),
   });
-  fader.setAvailable('L0', true);
+  // L0 는 손으로 조종이 있어 항상 '데이터 있음'. R0~R2 는 조종 기기가 그 축을 보내기 전까지 AUTO.
+  fader.setContent(['L0']);
   PulseAxisUI.mount($('axis-panel'), fader, AX);
   PulseAxisUI.bindDevice(D, fader, AX);
   D.onInput(function (line) { fader.filterLine(line, true); });            // 축 감지만
   D.setRelayFilter(function (line) { return fader.filterLine(line); });   // 연동 줄 거르기·줄이기
   // 손으로 조종·패턴도 같은 필터를 거친다 (L0 가 AUTO·끄기면 보내지 않는다)
   function out(line) { var l = fader.filterLine(line); if (l) D.send(l); }
+
+  // ── 시작·멈춤 — AUTO 는 '시작' 상태에서만 움직인다 (재생 화면의 재생/일시정지와 같은 규칙) ──
+  //   연동 시작·손 조종 시작도 '시작'으로 친다. ■ 정지는 '끝'(4축 리셋, 설정은 그대로).
+  var started = false;
+  function go()   { if (!D.isConnected) return; fader.play(!started); started = true; }
+  function halt() { fader.pause(); }
+  function drawPlay() {
+    $('ax-state').textContent = fader.playing ? '● 시작됨 — AUTO 축이 움직입니다' : '멈춤 — AUTO 대기';
+    $('ax-play').className = fader.playing ? 'ghost' : '';
+    $('ax-pause').className = fader.playing ? '' : 'ghost';
+  }
+  fader.onChange(drawPlay); drawPlay();
+  // 페이지를 떠날 때 재생 중이면 4축 리셋(AUTO 해제). USB 는 device.js 가 idle 을 쓰고, 블루투스는 여기서 보내 본다(끊기기 전에 나가면 다행).
+  window.addEventListener('pagehide', function () { if (fader.playing) fader.end(); });
+  // 조종 기기가 끊기면 그 기기가 보내던 축은 다시 '데이터 없음'(AUTO) 으로 돌린다
+  var inWas = false;
+  D.onChange(function (s) { var on = !!(s.input && s.input.connected); if (inWas && !on) fader.setContent(['L0']); inWas = on; });
+  $('ax-play').onclick  = function () { if (needOut()) go(); };
+  $('ax-pause').onclick = function () { halt(); };
 
   // ── 안내 문구 — 숫자 대신 "지금 뭘 해야 하나" ──────────────
   var msgTimer = null;
@@ -236,6 +264,7 @@ button.sel{background:var(--text);color:var(--bg)}
       say('잠시 후 뜨는 기기 목록에서 ② 조종하는 기기(손에 들고 움직일 기기)를 고르세요. ①에서 고른 기기와 다른 기기여야 합니다', true);
       await D.connectBluetoothInput(all ? { allDevices: true } : undefined);
       D.setRelay(true);
+      go();
       keepAwake();
       say('✅ 두 기기가 모두 연결됐습니다. ② 조종하는 기기를 움직이면 ① 움직이는 기기가 똑같이 따라 움직입니다', true, 6000);
       watchSilence();
@@ -316,7 +345,11 @@ button.sel{background:var(--text);color:var(--bg)}
     var v = l0(e.text); if (v != null) setBar($('m-out'), $('v-out'), v);
   });
 
-  $('relay-btn').onclick = function () { D.setRelay(!D.getInputStatus().relay); };
+  $('relay-btn').onclick = function () {
+    var on = !D.getInputStatus().relay;
+    D.setRelay(on);
+    on ? go() : halt();
+  };
 
   // ── 탭 ──────────────────────────────────────────────────
   function tab(which) {
@@ -326,7 +359,7 @@ button.sel{background:var(--text);color:var(--bg)}
     $('p-hand').classList.toggle('show', which === 'hand');
     // 손으로 조종하는 동안 조종 기기 신호가 섞이면 두 손이 같은 기기를 당긴다 → 연동을 끈다
     if (which === 'hand' && D.inputConnected) D.setRelay(false);
-    if (which === 'link') { stopPattern(); if (D.inputConnected) D.setRelay(true); }
+    if (which === 'link') { stopPattern(); if (D.inputConnected) { D.setRelay(true); go(); } }
   }
   $('tab-link').onclick = function () { tab('link'); };
   $('tab-hand').onclick = function () { tab('hand'); };
@@ -373,6 +406,7 @@ button.sel{background:var(--text);color:var(--bg)}
     if (!needOut()) return;
     stopPattern();
     dragging = true; pad.classList.add('act'); $('pad-hint').style.display = 'none';
+    go();
     try { pad.setPointerCapture(ev.pointerId); } catch (_) {}
     padAt(ev);
   });
@@ -393,6 +427,7 @@ button.sel{background:var(--text);color:var(--bg)}
       if (!needOut()) return;
       stopPattern();
       patBtn = b; b.classList.add('sel'); $('pad-hint').style.display = 'none';
+      go();
       var half = +b.dataset.half, up = true;
       (function step() {
         var v = up ? 0.95 : 0.05;
@@ -407,9 +442,9 @@ button.sel{background:var(--text);color:var(--bg)}
   function stopAll() {
     stopPattern(); want = null;
     if (D.inputConnected) D.setRelay(false);
-    // 정지는 AUTO 도 멈춘다 — AUTO 축을 '끄기'로 바꾸면 그 축 리셋값이 나간다
-    fader.AXES.forEach(function (a) { if (fader.get(a).mode === 'auto') fader.setMode(a, 'off'); });
-    if (D.isConnected) { out('L050I600'); showPad(0.5, 600); }
+    // 정지 = 끝 — AUTO 포함 4축 리셋(1초에 걸쳐 중앙). AUTO·끄기 설정은 그대로 둔다.
+    fader.end(); started = false;
+    if (D.isConnected) showPad(0.5, 1000);
     say('■ 멈췄습니다. 기기는 가운데로 천천히 돌아갑니다. 다시 시작하려면 [▶ 연동 다시 시작]을 누르거나 손으로 조종하세요', true, 5000);
   }
   $('stop').onclick = stopAll;
