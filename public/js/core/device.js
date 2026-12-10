@@ -1,9 +1,13 @@
 /* PULSE Device Manager — 사이트 전역 디바이스 연결 유지
  *
  * 지원 연결 방식
- * - USB Serial (Web Serial API) — 데스크탑 Chrome/Edge. 페이지 이동 시 자동 재연결됨
- * - Bluetooth LE (Web Bluetooth API + Nordic UART Service) — 모바일/데스크탑 Chrome.
- *     ⚠ 브라우저 정책상 페이지 이동 시 자동 재연결 X (사용자가 다시 선택해야 함)
+ * - USB Serial (Web Serial API) — 데스크탑 Chrome/Edge
+ * - Bluetooth LE (Web Bluetooth API) — 모바일/데스크탑 Chrome
+ *
+ * 연결 유지 (2026-12-10)
+ * - 연결은 **셸(바깥 문서, server/middleware/shell.js)** 이 쥔다. 화면은 셸 안 iframe 에서만 바뀐다.
+ *   iframe 안에서 이 파일이 로드되면 새로 연결하지 않고 셸의 PulseDevice 로 중계한다(아래 bridge).
+ * - 신호가 순간 끊기면 자동으로 다시 붙는다. 멈추는 건 사용자가 [해제]하거나 사이트를 닫을 때뿐.
  *
  * sessionStorage 정책
  * - pulse_device_intent = "serial" | "bluetooth"
@@ -20,6 +24,47 @@
  */
 (function () {
     const KEY_INTENT = 'pulse_device_intent';
+
+    // ─── 셸 안의 화면이면 — 셸이 쥔 연결로 중계하고 끝낸다 ───────
+    let shell = null;
+    try {
+        if (window.parent !== window && window.parent.PulseShell && window.parent.PulseDevice) shell = window.parent;
+    } catch (_) {}
+    if (shell) { bridge(shell); return; }
+
+    function bridge(shellWin) {
+        const host = shellWin.PulseDevice;
+        const offs = [];
+        let filterSet = false;
+        const dev = {};
+        for (const k of Object.keys(host)) {
+            const d = Object.getOwnPropertyDescriptor(host, k);
+            if (d.get) Object.defineProperty(dev, k, { enumerable: true, get: () => host[k] });
+            else if (typeof d.value === 'function') dev[k] = (...a) => host[k](...a);
+            else dev[k] = d.value;
+        }
+        // 구독은 이 화면이 사라질 때 반드시 걷는다 — 안 걷으면 죽은 화면의 콜백이 셸에 계속 쌓인다
+        for (const k of ['onChange', 'onInput', 'onLog']) {
+            dev[k] = (cb) => { const off = host[k](cb); offs.push(off); return off; };
+        }
+        dev.setRelayFilter = (fn) => { filterSet = typeof fn === 'function'; host.setRelayFilter(fn); };
+        window.PulseDevice = dev;
+
+        window.addEventListener('pagehide', () => {
+            offs.forEach((off) => { try { off(); } catch (_) {} });
+            if (filterSet) host.setRelayFilter(null);
+            host.pageLeft();            // 연결은 두고 움직임만 안전 위치로
+        });
+
+        const sync = () => { try { shellWin.PulseShell.sync(); } catch (_) {} };
+        sync();
+        window.addEventListener('hashchange', sync);
+        // 다른 사이트로 나가는 링크는 프레임 안이 아니라 탭 전체에서 열려야 한다
+        document.addEventListener('click', (e) => {
+            const a = e.target && e.target.closest && e.target.closest('a[href]');
+            if (a && !a.target && /^https?:$/.test(a.protocol) && a.origin !== location.origin) a.target = '_top';
+        }, true);
+    }
 
     // 활성 하드웨어 드라이버 (device_drivers.js). 미로드 시 TCode V4+ 폴백 (id tcode_v3 유지).
     const FALLBACK_DRIVER = {
@@ -51,6 +96,8 @@
         btChar: null,
     };
     const listeners = new Set();
+    let outRetry = null, inRetry = null;
+    let serialWanted = null;             // 사용자가 쓰던 시리얼 포트 (직접 해제하면 null)
 
     // ─── 입력(두 번째 BLE) 기기 ──────────────────────────────
     // 출력 상태(state)와 **완전히 분리**해 둔다. 기존 코드 전부가 state 만 보고 동작하므로
@@ -247,6 +294,7 @@
             portLabel:          state.portLabel,
             deviceInfo:         state.deviceInfo,   // 기기 응답 (있으면 통신 정상 = baud 맞음)
             lastError:          state.lastError,
+            reconnecting:       !!(outRetry || serialWanted && !state.connected),   // 저절로 다시 붙는 중
             blePickAll:         pickAllDefault(),   // 기기 선택창 기본 모드 (true=모든 기기)
             input:              getInputStatus(),   // 입력 기기 요약 (헤더 UI가 같이 그린다)
         };
@@ -306,7 +354,7 @@
 				})
 				.then(() => { writeOkCount++; }, noteWriteError)
 				// 큐 대기까지 포함한 '한 건이 끝나는 데 걸린 시간' — 이게 실제 전송 주기의 한계다
-				.then(() => { writeInFlight--; writeMs.add(Date.now() - t0); });
+				.then(() => { writeInFlight = Math.max(0, writeInFlight - 1); writeMs.add(Date.now() - t0); });
 
 			return true;
 		}
@@ -370,6 +418,7 @@
         state.kind      = 'serial';
         state.connected = true;
         state.lastError = '';
+        serialWanted    = port;      // 케이블이 빠졌다 꽂히면 이 포트로 다시 연다
         const info = port.getInfo();
         state.portLabel = (info && info.usbVendorId)
             ? `USB · VID:${info.usbVendorId.toString(16).toUpperCase()} PID:${info.usbProductId.toString(16).toUpperCase()}`
@@ -385,6 +434,8 @@
         }
         if (state.connected) return;
         const port = await navigator.serial.requestPort();
+        cancelOutRetry();
+        if (state.connected) return;        // 고르는 사이 자동 재연결이 먼저 끝난 경우
         await openSerialInternal(port);
     }
 
@@ -436,19 +487,71 @@
         const ble = drv().ble;
         const all = opts && typeof opts.allDevices === 'boolean' ? opts.allDevices : pickAllDefault();
         const device = await pickBleDevice(ble, all, '출력');
+        cancelOutRetry();                   // 사용자가 직접 골랐다 — 옛 기기로 되돌아가지 않는다
+        if (state.connected) return;        // 고르는 사이 자동 재연결이 먼저 끝난 경우
+        serialWanted = null;
 
-        // 디바이스 끊김 감지
-        device.addEventListener('gattserverdisconnected', () => {
-            if (state.btDevice === device) {
-                devLog('info', `출력 기기 끊김 — ${state.portLabel || 'BLE'}`, 'GATT 연결 해제');
+        // 디바이스 끊김 감지 → 자동 재연결 (사용자 해제는 disconnect 가 btDevice 를 먼저 비워 여기 안 걸린다)
+        if (!device.__pulseOut) {
+            device.__pulseOut = true;
+            device.addEventListener('gattserverdisconnected', () => {
+                if (state.btDevice !== device) return;
+                devLog('info', `출력 기기 끊김 — ${state.portLabel || 'BLE'}`, '자동으로 다시 연결합니다');
                 state.connected = false;
                 state.kind = null;
                 state.btChar = null;
                 state.btDevice = null;
                 state.portLabel = '';
+                state.lastError = '신호가 끊겨 다시 연결하는 중입니다…';
+                outRetry = startRetry('출력', device, () => linkBleOutput(device), (ok) => {
+                    outRetry = null;
+                    if (!ok) { state.lastError = '기기 연결이 끊겼습니다. 다시 연결해 주세요.'; notify(); }
+                });
                 notify();
+            });
+        }
+        await linkBleOutput(device);
+    }
+
+    // ─── 자동 재연결 (BLE) ──────────────────────────────────
+    // 이미 허락받은 기기는 사용자 조작 없이 gatt.connect() 로 다시 붙을 수 있다.
+    // 거리·간섭으로 순간 끊긴 것을 되살리는 용도. 10분 안에 안 돌아오면 그만둔다(전원을 끈 것).
+    const RETRY_STEPS = [300, 1000, 2000, 4000, 5000];
+    const RETRY_GIVEUP_MS = 10 * 60 * 1000;
+
+    function startRetry(what, device, link, done) {
+        const job = { device, cancelled: false, timer: null };
+        const began = Date.now();
+        let n = 0;
+        async function attempt() {
+            if (job.cancelled) return;
+            try {
+                await link();
+                if (job.cancelled) return;
+                devLog('info', `${what} 기기 재연결 성공`, `${n + 1}번째 시도`);
+                done(true);
+            } catch (_) {
+                if (job.cancelled) return;
+                n++;
+                if (Date.now() - began > RETRY_GIVEUP_MS) { done(false); return; }
+                job.timer = setTimeout(attempt, RETRY_STEPS[Math.min(n, RETRY_STEPS.length - 1)]);
             }
-        });
+        }
+        job.cancel = () => {
+            job.cancelled = true;
+            clearTimeout(job.timer);
+            try { device.gatt.disconnect(); } catch (_) {}    // 진행 중인 connect() 도 멈춘다
+        };
+        job.timer = setTimeout(attempt, RETRY_STEPS[0]);
+        return job;
+    }
+    function cancelOutRetry() { if (outRetry) { const j = outRetry; outRetry = null; j.cancel(); } }
+    function cancelInRetry()  { if (inRetry)  { const j = inRetry;  inRetry  = null; j.cancel(); } }
+
+    /** 고른 기기에 GATT 로 붙어 출력으로 쓴다 (처음 연결·재연결 공용) */
+    async function linkBleOutput(device) {
+        const ble = drv().ble;
+        const job = outRetry;               // 재연결 중 취소됐으면 붙지 않는다
 
 		console.time('[BLE] total');
 
@@ -466,6 +569,9 @@
 
 		console.timeEnd('[BLE] total');
 
+        if (job && job.cancelled) throw new Error('재연결 취소됨');
+        bleWriteQueue   = Promise.resolve();    // 끊기며 매달린 옛 쓰기가 새 연결을 막지 않게
+        writeInFlight   = 0;
         state.btDevice  = device;
         state.btChar    = txChar;
         state.kind      = 'bluetooth';
@@ -650,21 +756,41 @@
         const all = opts && typeof opts.allDevices === 'boolean' ? opts.allDevices : pickAllDefault();
         const device = await pickBleDevice(ble, all, '입력');
 
+        cancelInRetry();
+        if (inState.connected) return;
+
         // ⚠ 출력과 **같은 기기**를 입력으로 붙이면 보낸 값이 그대로 되돌아와 무한 반복이 된다.
         //   (물리 액추에이터라 실제로 위험하다) 요청 자체가 '2대 연결' 이므로 막는다.
-        if (state.btDevice && device.id && state.btDevice.id === device.id) {
+        const outDev = state.btDevice || (outRetry && outRetry.device);
+        if (outDev && device.id && outDev.id === device.id) {
             throw new Error('출력 기기와 같은 기기입니다. 입력은 다른 기기를 선택하세요');
         }
 
-        device.addEventListener('gattserverdisconnected', () => {
-            if (inState.device === device) resetInput('연결이 끊겼습니다');
-        });
+        if (!device.__pulseIn) {
+            device.__pulseIn = true;
+            device.addEventListener('gattserverdisconnected', () => {
+                if (inState.device !== device) return;
+                inRetry = startRetry('입력', device, () => linkBleInput(device), (ok) => {
+                    inRetry = null;
+                    if (!ok) { inState.lastError = '연결이 끊겼습니다'; notify(); }
+                });
+                resetInput('신호가 끊겨 다시 연결하는 중…');
+            });
+        }
+        await linkBleInput(device);
+    }
 
+    /** 입력 기기에 붙어 notify 를 구독한다 (처음 연결·재연결 공용) */
+    async function linkBleInput(device) {
+        const ble = drv().ble;
+        const job = inRetry;
         const server  = await device.gatt.connect();
         const service = await server.getPrimaryService(ble.service);
         const rxChar  = await findRxChar(service, ble);
 
         await rxChar.startNotifications();
+        if (job && job.cancelled) throw new Error('재연결 취소됨');
+        rxChar.removeEventListener('characteristicvaluechanged', onRxValue);   // 재연결 때 이중 구독 방지
         rxChar.addEventListener('characteristicvaluechanged', onRxValue);
 
         inState.device    = device;
@@ -702,13 +828,16 @@
     }
 
     async function disconnectInput() {
+        cancelInRetry();
+        const dev = inState.device;
+        inState.device = null;               // 사용자가 끊은 것 — 자동 재연결이 걸리지 않게 먼저 비운다
         try {
             if (inState.rxChar) {
                 inState.rxChar.removeEventListener('characteristicvaluechanged', onRxValue);
                 await bounded(inState.rxChar.stopNotifications(), 500);
             }
-            if (inState.device && inState.device.gatt && inState.device.gatt.connected) {
-                try { inState.device.gatt.disconnect(); } catch (_) {}
+            if (dev && dev.gatt && dev.gatt.connected) {
+                try { dev.gatt.disconnect(); } catch (_) {}
             }
         } finally {
             resetInput('');
@@ -737,6 +866,8 @@
     // ─── 공통 disconnect ─────────────────────────────────────
     async function disconnect(opts) {
         const keepIntent = !!(opts && opts.keepIntent);
+        cancelOutRetry();
+        if (!keepIntent) serialWanted = null;     // 사용자가 직접 해제 — 다시 붙지 않는다
         let leftOpen = null;        // 닫는 데 실패한 포트 — 지우지 말고 남겨야 재시도할 수 있다
         try {
             if (state.kind === 'serial') {
@@ -772,8 +903,10 @@
                 }
             } else if (state.kind === 'bluetooth') {
                 try { await writeOnce(drv().stop); } catch (_) {}
-                if (state.btDevice && state.btDevice.gatt && state.btDevice.gatt.connected) {
-                    try { state.btDevice.gatt.disconnect(); } catch (_) {}
+                const dev = state.btDevice;
+                state.btDevice = null;       // 끊김 이벤트가 '자동 재연결'로 읽지 않게 먼저 비운다
+                if (dev && dev.gatt && dev.gatt.connected) {
+                    try { dev.gatt.disconnect(); } catch (_) {}
                 }
             }
         } finally {
@@ -865,17 +998,27 @@
         const intent = sessionStorage.getItem(KEY_INTENT);
         if (intent !== 'serial') return; // BLE는 자동 재연결 불가
         if (!('serial' in navigator)) return;
-        try {
-            const ports = await navigator.serial.getPorts();
-            if (!ports.length) {
-                sessionStorage.removeItem(KEY_INTENT);
+        // 새로고침 직후엔 앞 문서가 포트를 아직 놓지 않았을 수 있다 → 몇 번 더 해 본다
+        for (let n = 0; n < 4; n++) {
+            try {
+                const ports = await navigator.serial.getPorts();
+                if (state.connected) return;
+                if (!ports.length) break;
+                await openSerialInternal(ports[0]);
                 return;
+            } catch (e) {
+                console.warn('PulseDevice auto-reconnect failed', e);
+                await new Promise((r) => setTimeout(r, 700));
+                if (state.connected) return;
             }
-            await openSerialInternal(ports[0]);
-        } catch (e) {
-            console.warn('PulseDevice auto-reconnect failed', e);
-            sessionStorage.removeItem(KEY_INTENT);
         }
+        sessionStorage.removeItem(KEY_INTENT);
+    }
+
+    /** 셸 안의 화면이 떠날 때 — 연결은 그대로 두고 움직임만 안전 위치로 (AUTO 해제 포함).
+     *  떠나는 화면의 다른 정리 코드가 먼저 끝나도록 한 박자 늦춘다. */
+    function pageLeft() {
+        setTimeout(() => { if (state.connected) send(drv().idle); }, 0);
     }
 
     // 화면이 숨으면 브라우저가 타이머를 늦춘다 — 릴레이·재생 루프가 밀리는 원인이 된다.
@@ -902,7 +1045,19 @@
     // 물리적 USB 분리 감지
     if ('serial' in navigator) {
         navigator.serial.addEventListener('disconnect', (e) => {
-            if (state.port === e.target) disconnect({ keepIntent: false });
+            if (state.port !== e.target) return;
+            devLog('info', 'USB 분리됨', '다시 꽂으면 자동으로 연결합니다');
+            disconnect({ keepIntent: true }).then(() => {
+                if (serialWanted) { state.lastError = 'USB 연결이 끊겼습니다. 다시 꽂으면 자동으로 연결됩니다.'; notify(); }
+            });
+        });
+        // 다시 꽂히면 자동 연결
+        navigator.serial.addEventListener('connect', async (e) => {
+            for (let n = 0; n < 5 && serialWanted && serialWanted === e.target && !state.connected; n++) {
+                await new Promise((r) => setTimeout(r, 700));
+                if (state.connected || serialWanted !== e.target) return;
+                try { await openSerialInternal(e.target); return; } catch (_) {}
+            }
         });
     }
 
@@ -913,6 +1068,7 @@
         disconnect,
         send,
         sendRemote,
+        pageLeft,
         // 입력 기기 (BLE notify → 출력으로 복사)
         connectBluetoothInput,
         disconnectInput,

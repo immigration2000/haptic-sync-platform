@@ -224,11 +224,13 @@
     }
 
     // ── 이 창에서 일어나는 일 ──
-    if (D && D.onLog) {
+    // 한 박자 늦춘다 — 아래에 선언된 축 막대 변수가 준비된 뒤라야 지난 로그를 되감을 수 있다
+    // (연결이 페이지를 넘어 유지되면서 이 창이 열릴 때 지난 로그가 이미 들어 있게 됐다)
+    if (D && D.onLog) setTimeout(function () {
         D.getLog().forEach(function (ev) { rows.push(ev); feedAxis(ev); });
         redraw();
         D.onLog(function (ev) { addRow(ev, false); });
-    }
+    }, 0);
     // ── 다른 탭에서 일어나는 일 ──
     // ⚠ device.js 는 **구독자가 있다고 알려올 때만** 내보낸다. 아무도 안 보는데 초당 수백 건을
     //   뿌리면 그 자체가 메인 스레드를 먹어 릴레이가 끊겼다(2026-11-20). 그래서 이 창이

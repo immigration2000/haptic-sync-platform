@@ -47,6 +47,10 @@ app.use(morgan('dev')); // 콘솔에도
 // 모든 페이지/정적/라우트보다 먼저 — /health 만 통과(터널 모니터링).
 app.use(require('./middleware/gate'));
 
+// ─── 기기 연결 셸 ────────────────────────────────────────
+// 페이지를 옮겨도 하드웨어 연결이 유지되게 바깥 문서를 내려준다. 세션·요청 제한보다 먼저(셸은 정적이다).
+app.use(require('./middleware/shell'));
+
 // ─── Body parser ────────────────────────────────────────
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));

@@ -151,7 +151,7 @@
             sentLbl.textContent = status.sentCount.toLocaleString() + ' cmd';
         } else {
             btn.classList.remove('connected');
-            label.textContent = '디바이스';
+            label.textContent = status.reconnecting ? '재연결 중…' : '디바이스';
             btn.title = status.lastError || '';
             popDisc.classList.remove('pulse-hidden');
             popConn.classList.add('pulse-hidden');
@@ -198,7 +198,7 @@
         function syncState(s) {
             if (!devState) return;
             var i = s.input || {};
-            devState.textContent = (s.connected ? '● 연결됨' : '○ 미연결')
+            devState.textContent = (s.connected ? '● 연결됨' : s.reconnecting ? '◌ 재연결 중…' : '○ 미연결')
                                  + (i.connected ? ' · 입력 ●' : '');
             devState.style.color = s.connected ? 'var(--c-green)' : 'var(--tx-3)';
         }
