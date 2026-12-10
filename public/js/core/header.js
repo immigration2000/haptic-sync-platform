@@ -151,7 +151,7 @@
             sentLbl.textContent = status.sentCount.toLocaleString() + ' cmd';
         } else {
             btn.classList.remove('connected');
-            label.textContent = status.reconnecting ? '재연결 중…' : '디바이스';
+            label.textContent = status.reconnecting ? '재연결 중' : '기기 연결';
             btn.title = status.lastError || '';
             popDisc.classList.remove('pulse-hidden');
             popConn.classList.add('pulse-hidden');
