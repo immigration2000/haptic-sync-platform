@@ -13,6 +13,11 @@ const { Server } = require('socket.io');
 const { stmts } = require('../db');
 const activeSessions = require('./active_sessions');
 
+// 방송 기기 신호로 허용하는 줄: 축 위치 명령 1~6개 (L0500I0100 …)
+const BCAST_LINE    = /^[LR][0-9]\d{1,4}(?:I\d{1,5})?(?:\s+[LR][0-9]\d{1,4}(?:I\d{1,5})?){0,5}$/;
+const BCAST_PER_SEC = 120;
+const BCAST_GRACE_MS = Number(process.env.BCAST_GRACE_MS) || 20000;   // 스트리머 재접속을 기다리는 시간
+
 module.exports = (httpServer, sessionMiddleware) => {
     const io = new Server(httpServer, {
         cors: { origin: '*' },
@@ -40,6 +45,7 @@ module.exports = (httpServer, sessionMiddleware) => {
     let waitingBJs = [];           // [{ socketId, userId, name }] — 매칭 가능
     const busyBJs  = new Map();    // socketId → bj info — 통화 중
     const pairs    = new Map();    // socketId → peerSocketId
+    const graces   = new Map();    // 스트리머 userId → 방송 종료 예약 타이머 (재접속 대기 중)
 
     function bjListPublic() {
         return waitingBJs.map(b => ({ id: b.socketId, name: b.name, userId: b.userId }));
@@ -86,10 +92,22 @@ module.exports = (httpServer, sessionMiddleware) => {
 
     io.on('connection', (socket) => {
         let role = null;
+        let rateAt = 0, rateN = 0;      // bcast-tcode 전송 횟수 제한
         let bjUserId = null;
 
+        // 이벤트 등록은 반드시 on() 으로 — 형식이 깨진 요청(값 없음 등) 하나에 처리 중 예외가 나면
+        // 서버 프로세스 전체가 꺼진다. 값은 항상 객체로 맞추고 예외는 여기서 막는다.
+        function on(ev, fn) {
+            socket.on(ev, (arg) => {
+                const data = (arg && typeof arg === 'object') ? arg
+                           : (ev === 'disconnect' ? arg : {});
+                try { fn(data); }
+                catch (e) { console.error('[signaling] ' + ev + ' 처리 오류:', e.message); }
+            });
+        }
+
         // ── BJ 대기 등록 ── (신원은 세션에서, 클라이언트 userId 무시)
-        socket.on('bj-online', () => {
+        on('bj-online', () => {
             if (socket.userRole !== 'bj' && socket.userRole !== 'admin') return; // 권한 검증
             const userId = socket.userId;
             const profile = stmts.findBJ.get(userId);
@@ -107,7 +125,7 @@ module.exports = (httpServer, sessionMiddleware) => {
             socket.emit('bj-registered');
         });
 
-        socket.on('user-enter', () => {
+        on('user-enter', () => {
             role = 'user';
             socket.join('user-lobby');
             socket.emit('bj-list', bjListPublic());
@@ -143,7 +161,7 @@ module.exports = (httpServer, sessionMiddleware) => {
             socket.emit         ('paired', { peerId: bj.socketId, peerName: bj.name, initiator: true,  kind, context: ctx });
         }
 
-        socket.on('user-call', ({ bjSocketId, bjUserIdTarget, kind, context }) => {
+        on('user-call', ({ bjSocketId, bjUserIdTarget, kind, context }) => {
             // socketId 우선, 없으면 userId로 (목록이 stale해도 매칭되도록)
             let bj = bjSocketId ? waitingBJs.find(b => b.socketId === bjSocketId) : null;
             if (!bj && bjUserIdTarget != null) bj = waitingBJs.find(b => b.userId === bjUserIdTarget);
@@ -159,15 +177,15 @@ module.exports = (httpServer, sessionMiddleware) => {
             doMatch(bj, kind, context);
         });
 
-        socket.on('signal', ({ to, data }) => {
+        on('signal', ({ to, data }) => {
             // 자기 페어 상대에게만 릴레이 (임의 소켓에 SDP/ICE 주입 차단)
             if (to && pairs.get(socket.id) === to) io.to(to).emit('signal', { from: socket.id, data });
         });
 
-        socket.on('hangup', () => releasePair(socket.id));
+        on('hangup', () => releasePair(socket.id));
 
         // ── 공개 라이브 ──
-        socket.on('broadcast-start', (opts) => {
+        on('broadcast-start', (opts) => {
             if (socket.userRole !== 'bj' && socket.userRole !== 'admin') return; // 권한 검증
             const userId = socket.userId;
             const profile = stmts.findBJ.get(userId);
@@ -184,6 +202,18 @@ module.exports = (httpServer, sessionMiddleware) => {
             if (mode === 'voice' && !canVoice) mode = canVideo ? 'video' : 'voice';
 
             role = 'broadcaster';
+            // 같은 스트리머의 이전 방송(끊긴 소켓·다른 탭)을 이어받는다
+            let resumed = false;
+            const g = graces.get(userId);
+            if (g) { clearTimeout(g); graces.delete(userId); resumed = true; }
+            for (const s of io.sockets.sockets.values()) {
+                if (s === socket || s.broadcasterUserId !== userId) continue;
+                s.leave(`broadcast-${userId}`);
+                s.broadcasterUserId = null;
+                s.viewers = null;
+                s.emit('broadcast-taken');
+                resumed = true;
+            }
             socket.join(`broadcast-${userId}`);
             socket.broadcasterUserId = userId;
             socket.broadcasterName = name;
@@ -192,10 +222,11 @@ module.exports = (httpServer, sessionMiddleware) => {
             try { stmts.setBJOnline.run(1, userId); } catch (_) {}
             io.to('broadcast-lobby').emit('broadcast-list-update', listBroadcasters());
             socket.emit('broadcast-ready', { mode });
+            if (resumed) socket.to(`broadcast-${userId}`).emit('broadcast-resumed');   // 시청자가 다시 합류한다
         });
-        socket.on('broadcast-stop', () => endBroadcast(socket));
+        on('broadcast-stop', () => endBroadcast(socket));
 
-        socket.on('broadcast-lobby-enter', () => {
+        on('broadcast-lobby-enter', () => {
             socket.join('broadcast-lobby');
             socket.emit('broadcast-list', listBroadcasters());
             // 통화 콘솔을 켠 스트리머도 로비에 보여준다(별도 섹션).
@@ -203,9 +234,9 @@ module.exports = (httpServer, sessionMiddleware) => {
             socket.emit('bj-list', bjListPublic());
         });
 
-        socket.on('viewer-join', ({ broadcasterUserId }) => {
+        on('viewer-join', ({ broadcasterUserId }) => {
             const allSockets = Array.from(io.sockets.sockets.values());
-            const bcaster = allSockets.find(s => s.broadcasterUserId === broadcasterUserId);
+            const bcaster = broadcasterUserId && allSockets.find(s => s.broadcasterUserId === broadcasterUserId);
             if (!bcaster) { socket.emit('viewer-failed', { reason: 'OFFLINE' }); return; }
             bcaster.viewers.add(socket.id);
             socket.broadcasterSocketId = bcaster.id;
@@ -218,7 +249,7 @@ module.exports = (httpServer, sessionMiddleware) => {
             bcaster.emit('viewer-count', { count: bcaster.viewers.size });
         });
 
-        socket.on('viewer-leave', () => {
+        on('viewer-leave', () => {
             if (socket.viewingRoom) { socket.leave(socket.viewingRoom); socket.viewingRoom = null; }
             const bcid = socket.broadcasterSocketId;
             const bcaster = bcid ? io.sockets.sockets.get(bcid) : null;
@@ -229,14 +260,14 @@ module.exports = (httpServer, sessionMiddleware) => {
             }
         });
 
-        socket.on('bcast-signal', ({ to, data }) => {
+        on('bcast-signal', ({ to, data }) => {
             // broadcaster↔viewer 관계인 소켓에게만 릴레이
             const allowed = socket.broadcasterSocketId === to
                 || (socket.viewers && socket.viewers.has(to));
             if (allowed) io.to(to).emit('bcast-signal', { from: socket.id, data });
         });
 
-        socket.on('chat-msg', ({ broadcasterUserId, text }) => {
+        on('chat-msg', ({ broadcasterUserId, text }) => {
             // sender는 클라이언트 입력을 믿지 않고 세션 닉네임으로 강제, text 길이 제한
             const clean = String(text == null ? '' : text).slice(0, 500);
             if (!clean) return;
@@ -247,15 +278,20 @@ module.exports = (httpServer, sessionMiddleware) => {
 
         // ── 방송자 → 시청자 전원 디바이스 제어 (TCode 중계) ──
         // 방송 중인 소켓만 송신 가능. 방 안의 시청자들에게만 전달(발신자 제외).
-        socket.on('bcast-tcode', ({ cmd }) => {
+        on('bcast-tcode', ({ cmd }) => {
             if (!socket.broadcasterUserId) return;
-            const c = String(cmd == null ? '' : cmd).slice(0, 64).trim();
-            if (!c) return;
+            const c = String(cmd == null ? '' : cmd).trim();
+            // 축 위치 명령만. 자르지 않고 통째로 버린다 — 잘린 값은 다른 뜻의 명령이 된다.
+            if (c.length > 80 || !BCAST_LINE.test(c)) return;
+            // 소켓당 초당 120줄. 정상 사용(연동 30Hz·슬라이더 60Hz)은 걸리지 않는다.
+            const now = Date.now();
+            if (now - rateAt >= 1000) { rateAt = now; rateN = 0; }
+            if (++rateN > BCAST_PER_SEC) return;
             socket.to(`broadcast-${socket.broadcasterUserId}`).emit('bcast-tcode', { cmd: c });
         });
 
         // ── 단일 disconnect 핸들러 (1:1 + broadcast 통합) ──
-        socket.on('disconnect', () => {
+        on('disconnect', () => {
             // 1:1 페어 정리 (상대 BJ 복귀 포함)
             releasePair(socket.id);
             // 결제 세션 잔여 정리 (페어가 아니었던 경우 대비)
@@ -281,11 +317,28 @@ module.exports = (httpServer, sessionMiddleware) => {
                     || Array.from(busyBJs.values()).some(b => b.userId === bjUserId);
                 if (!stillOnline) { try { stmts.setBJOnline.run(0, bjUserId); } catch (_) {} }
             }
-            // broadcaster였으면 방송 종료
-            endBroadcast(socket);
+            // broadcaster였으면 — 순간 끊김일 수 있으니 잠시 기다렸다가 종료한다 (직접 종료는 broadcast-stop)
+            pauseBroadcast(socket);
             broadcastLobby();
         });
     });
+
+    // 스트리머 연결이 끊겼다 — BCAST_GRACE_MS 안에 돌아오면 시청자가 그대로 이어서 본다
+    function pauseBroadcast(socket) {
+        const userId = socket.broadcasterUserId;
+        if (!userId) return;
+        const room = `broadcast-${userId}`;
+        socket.broadcasterUserId = null;
+        socket.viewers = null;
+        io.to(room).emit('broadcast-paused');
+        io.to('broadcast-lobby').emit('broadcast-list-update', listBroadcasters());
+        clearTimeout(graces.get(userId));
+        graces.set(userId, setTimeout(() => {
+            graces.delete(userId);
+            io.to(room).emit('broadcast-ended');
+            try { stmts.setBJOnline.run(0, userId); } catch (_) {}
+        }, BCAST_GRACE_MS));
+    }
 
     function endBroadcast(socket) {
         if (socket.broadcasterUserId) {

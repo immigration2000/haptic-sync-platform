@@ -40,7 +40,15 @@
             }
         }
         socket = io();
-        socket.emit('broadcast-start', { mode: wantMode });
+        // 처음이든 재접속이든 연결될 때마다 방송을 (다시) 등록한다. 재접속이면 시청자가 다시 합류한다.
+        socket.on('connect', () => {
+            dropPeers();
+            socket.emit('broadcast-start', { mode: wantMode });
+        });
+        socket.on('disconnect', () => {
+            bcStatus.innerHTML = '<span style="color: var(--c-yellow);">● 연결이 끊겨 다시 연결하는 중…</span>';
+        });
+        socket.on('broadcast-taken', () => { cleanup(); bcStatus.textContent = '다른 창에서 방송을 시작해 이 창의 송출을 끝냈습니다'; });
         socket.on('broadcast-ready', (info) => {
             const mode = (info && info.mode) || wantMode;
             if (mode === 'voice') {
@@ -57,7 +65,7 @@
         socket.on('viewer-count', ({ count }) => viewerCnt.textContent = count);
         socket.on('bcast-signal', ({ from, data }) => {
             const p = viewerPeers.get(from);
-            if (p) p.signal(data);
+            if (p) try { p.signal(data); } catch (_) {}
         });
         socket.on('viewer-left', ({ viewerId }) => removeViewer(viewerId));
         socket.on('chat-msg', ({ text, sender, ts }) => appendChat(sender, text, ts));
@@ -74,12 +82,21 @@
         cleanup();
     });
 
+    function dropPeers() {
+        const old = Array.from(viewerPeers.values());
+        viewerPeers.clear();
+        for (const p of old) try { p.destroy(); } catch(_){}
+        renderViewerList();
+    }
     function addViewer(viewerId) {
+        removeViewer(viewerId);          // 재합류 — 옛 연결을 먼저 닫는다
         const peer = new SimplePeer({ initiator: true, trickle: true, stream: stream || undefined });
         viewerPeers.set(viewerId, peer);
         peer.on('signal', (d) => socket.emit('bcast-signal', { to: viewerId, data: d }));
-        peer.on('close', () => removeViewer(viewerId));
-        peer.on('error', () => removeViewer(viewerId));
+        // 옛 연결이 늦게 닫히면서 새 연결을 지우지 않게 자기 것일 때만
+        const gone = () => { if (viewerPeers.get(viewerId) === peer) removeViewer(viewerId); };
+        peer.on('close', gone);
+        peer.on('error', gone);
         renderViewerList();
     }
     function removeViewer(viewerId) {
@@ -127,6 +144,7 @@
         broadcasting = true;
         if (typeof bsPlay !== 'undefined' && bsPlay) bsPlay.disabled = !scriptAxes;
         if (devPanel) { devPanel.style.opacity = '1'; devPanel.style.pointerEvents = 'auto'; }
+        renderLink();
     }
     const Dev = window.PulseDevice;   // 스트리머 본인 디바이스 (우상단에서 연결)
     const bdDevEl = $('bd-dev');
@@ -138,7 +156,7 @@
     }
     if (Dev) { renderBdDev(Dev.getStatus()); Dev.onChange(renderBdDev); }
     function sendTcode(cmd) {
-        if (!broadcasting || !socket) return;
+        if (!broadcasting || !socket || !socket.connected) return;   // 끊긴 동안 쌓였다가 한꺼번에 나가지 않게
         socket.emit('bcast-tcode', { cmd });                 // 시청자 전원
         if (Dev && Dev.isConnected) { try { Dev.send(cmd); } catch (_) {} }  // 본인 디바이스도 같이
         logCmd(cmd);
@@ -165,6 +183,42 @@
         const v = Math.max(0, Math.min(99, parseInt(el.value, 10) + d));
         el.value = v; $('bd-' + k + '-v').textContent = v; broadcastAxis(k, v);
     });
+
+    // ── 내 기기 신호 보내기 (입력 기기 → 시청자 전원) ──
+    // sendTcode 를 거치지 않는다 — 본인 출력 기기로는 device.js 릴레이가 이미 복사하므로 두 번 나간다.
+    const blBtn = $('bl-toggle'), blState = $('bl-state');
+    const link = window.PulseLiveLink && window.PulseLiveLink.createSender({
+        send: (cmd) => { if (broadcasting && socket && socket.connected) { socket.emit('bcast-tcode', { cmd }); logCmd(cmd); } },
+    });
+    let blTimer = null;
+    function renderLink() {
+        if (!link || !blBtn) return;
+        const inp = Dev ? Dev.getInputStatus() : { connected: false };
+        blBtn.textContent = link.on ? '■ 신호 보내기 중지' : '▶ 내 기기 신호 보내기';
+        blBtn.className = 'btn btn-sm ' + (link.on ? 'btn-secondary' : 'btn-primary');
+        blBtn.disabled = !link.on && !(broadcasting && inp.connected);
+        let msg;
+        if (!inp.connected) msg = link.on ? '⚠ 기기 연결이 끊겼습니다 — 다시 연결되면 이어서 보냅니다'
+                                          : '상단 기기 메뉴의 "입력 기기"로 내 기기를 먼저 연결하세요';
+        else if (!link.on) msg = broadcasting ? '● ' + inp.label + ' 준비됨' : '● ' + inp.label + ' — 송출을 시작하면 켤 수 있습니다';
+        else if (!link.sent && link.unsupported) msg = '⚠ 이 기기가 보내는 값은 아직 지원하지 않는 형식입니다: ' + String(inp.lastLine).slice(0, 40);
+        else if (!link.sent) msg = '기기 신호를 기다리는 중…';
+        else msg = '● 시청자에게 보내는 중 · ' + link.sent.toLocaleString() + '회';
+        blState.textContent = msg;
+    }
+    function setLink(v) {
+        if (!link || link.on === v) return;
+        link.set(v);
+        clearInterval(blTimer); blTimer = null;
+        if (v) blTimer = setInterval(renderLink, 500);
+        else if (socket && socket.connected) socket.emit('bcast-tcode', { cmd: 'L050I1000 R050I1000 R150I1000 R250I1000' });  // 시청자 기기를 천천히 중앙으로
+        renderLink();
+    }
+    if (link && blBtn) {
+        blBtn.addEventListener('click', () => setLink(!link.on));
+        if (Dev) { Dev.onInput((line) => link.feed(line)); Dev.onChange(renderLink); }
+        renderLink();
+    }
 
     // ── 스크립트 재생 ─────────────────────────────────────────
     // 슬라이더를 손으로 움직이는 대신 funscript가 값을 만든다.
@@ -259,8 +313,8 @@
 
     function cleanup() {
         stopScript();                     // 송출을 끊으면 스크립트도 멈춘다
-        for (const p of viewerPeers.values()) try { p.destroy(); } catch(_){}
-        viewerPeers.clear();
+        setLink(false);
+        dropPeers();
         if (stream) for (const t of stream.getTracks()) t.stop();
         stream = null;
         if (socket) socket.disconnect();

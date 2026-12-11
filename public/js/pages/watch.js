@@ -21,26 +21,92 @@
     const Dev = window.PulseDevice;
     const devStatusEl = $('w-dev-status');
     const devRecvEl = $('w-dev-recv');
-    let devRecv = 0;
     function renderDev(s) {
         if (!devStatusEl) return;
         devStatusEl.innerHTML = s.connected
-            ? `<span style="color: var(--c-green); font-weight:600;">● 연결됨</span> · ${s.kind === 'serial' ? 'USB' : 'BLE'} — 스트리머 제어 수신 중`
-            : '우상단 메뉴에서 디바이스를 연결하면 스트리머의 실시간 제어를 받습니다.';
+            ? `<span style="color: var(--c-green); font-weight:600;">● 연결됨</span> · ${s.kind === 'serial' ? 'USB' : 'BLE'}`
+            : '상단 메뉴에서 기기를 연결한 뒤 따라하기를 누르면 스트리머의 움직임을 따라갑니다.';
+        // 기기가 끊기면 따라하기도 끈다 — 자동으로 다시 붙는 순간 갑자기 움직이지 않게
+        if (!s.connected && link && link.on) { link.set(false); followNote = '기기 연결이 끊겨 따라하기를 껐습니다'; }
+        renderFollow();
+    }
+
+    // ── 따라하기 — 기본 꺼짐. 시청자가 직접 켜야만 기기가 움직인다 ──
+    const btnFollow = $('w-follow'), followEl = $('w-follow-state'), powerEl = $('w-power');
+    let followNote = '';
+    const link = (window.PulseLiveLink && Dev) ? window.PulseLiveLink.createReceiver({
+        send: (line) => Dev.sendRemote(line),
+        busy: () => Dev.getStatus().queued > 1,
+    }) : null;
+    function renderFollow() {
+        if (!link || !btnFollow) return;
+        const ok = Dev.isConnected;
+        btnFollow.disabled = !ok && !link.on;
+        btnFollow.textContent = link.on ? '■ 즉시 정지' : '▶ 따라하기';
+        btnFollow.className = 'btn btn-sm ' + (link.on ? 'btn-secondary' : 'btn-primary');
+        const live = link.lastAt && Date.now() - link.lastAt < 3000;
+        followEl.textContent = link.on ? (live ? '● 스트리머를 따라 움직이는 중' : '스트리머 신호를 기다리는 중…')
+            : followNote || (live ? '● 스트리머가 기기 신호를 보내고 있어요' : '');
+        if (devRecvEl) devRecvEl.textContent = link.recv.toLocaleString();
+    }
+    function stopFollow(note) {
+        if (!link || !link.on) return;
+        link.set(false);
+        followNote = note || '';
+        if (Dev.isConnected) Dev.send('DSTOP');
+        renderFollow();
+    }
+    if (link && btnFollow) {
+        btnFollow.addEventListener('click', () => {
+            if (link.on) { stopFollow('정지했습니다'); return; }
+            if (!Dev.isConnected) return;
+            followNote = '';
+            link.set(true);
+            renderFollow();
+        });
+        const applyPower = () => { link.setRatio(powerEl.value); $('w-power-v').textContent = powerEl.value + '%'; };
+        powerEl.addEventListener('input', applyPower);
+        applyPower();
+        setInterval(renderFollow, 500);
     }
     if (Dev) { renderDev(Dev.getStatus()); Dev.onChange(renderDev); }
     socket.on('bcast-tcode', ({ cmd }) => {
-        // 원격 입력이므로 sendRemote로 검증한다. 서버는 길이 제한만 걸고 내용은 안 본다.
-        if (!Dev || !Dev.isConnected) return;
-        const n = Dev.sendRemote(cmd);
-        if (!n) return;                                  // 거부된 명령은 카운트도 하지 않는다
-        devRecv += n; if (devRecvEl) devRecvEl.textContent = devRecv.toLocaleString();
+        if (link) link.feed(cmd);        // 검증·속도 제한 후 Dev.sendRemote 로 나간다
     });
 
-    socket.emit('viewer-join', { broadcasterUserId: CFG.bjUserId });
+    // ── 합류·재합류 ── 스트리머나 내 인터넷이 잠깐 끊겨도 이어서 본다
+    const REJOIN_MS = 3000, REJOIN_MAX = 9;      // 서버가 스트리머를 기다리는 20초보다 조금 길게
+    let joinedOnce = false, ended = false, rejoinN = 0, rejoinTimer = null, bcasterId = null;
+    function join() {
+        clearTimeout(rejoinTimer); rejoinTimer = null;
+        if (!ended && socket.connected) socket.emit('viewer-join', { broadcasterUserId: CFG.bjUserId });
+    }
+    function scheduleRejoin() {
+        if (ended || rejoinTimer) return;
+        if (++rejoinN > REJOIN_MAX) { endWatch(true); return; }
+        stateEl.innerHTML = '<span style="color: var(--c-yellow);">● 연결이 끊겨 다시 연결하는 중…</span>';
+        rejoinTimer = setTimeout(join, REJOIN_MS);
+    }
+    function dropPeer() {
+        const p = peer; peer = null;
+        if (p) { try { p.destroy(); } catch (_) {} }
+        clearInterval(elapsedTimer);
+    }
+    socket.on('connect', join);
+    socket.on('disconnect', () => {
+        if (!ended) stateEl.innerHTML = '<span style="color: var(--c-yellow);">● 연결이 끊겨 다시 연결하는 중…</span>';
+    });
+    socket.on('broadcast-paused', () => {
+        stateEl.innerHTML = '<span style="color: var(--c-yellow);">● 스트리머가 다시 연결하는 중…</span>';
+    });
+    socket.on('broadcast-resumed', join);
 
     socket.on('viewer-ready', ({ broadcasterId, broadcasterName, mode }) => {
         const isVoice = (mode === 'voice');
+        clearTimeout(rejoinTimer); rejoinTimer = null;
+        dropPeer();
+        joinedOnce = true;
+        bcasterId = broadcasterId;
         stateEl.innerHTML = `<span style="color: var(--c-green); font-weight:600;">● LIVE</span> — ${broadcasterName}`
             + (isVoice ? ' <span class="text-faint" style="font-size:11px;">📻 음성 방송</span>' : '');
         // 음성 방송이면 검은 비디오 대신 안내 화면을 보여준다 (오디오는 그대로 재생)
@@ -48,25 +114,27 @@
             const ph = document.getElementById('w-voice-ph');
             if (ph) { ph.style.display = 'flex'; bjVideo.style.height = '0'; }
         }
-        peer = new SimplePeer({ initiator: false, trickle: true });
+        const p = peer = new SimplePeer({ initiator: false, trickle: true });
+        peer.on('connect', () => { rejoinN = 0; });
         peer.on('signal', (d) => socket.emit('bcast-signal', { to: broadcasterId, data: d }));
         peer.on('stream', (stream) => {
             bjVideo.srcObject = stream;
             bjVideo.play().catch(()=>{});
-            startMs = Date.now();
+            if (!startMs) startMs = Date.now();
+            clearInterval(elapsedTimer);
             elapsedTimer = setInterval(() => {
                 const s = Math.floor((Date.now() - startMs) / 1000);
                 elapsedEl.textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
             }, 1000);
         });
-        peer.on('close', () => endWatch(true));
+        peer.on('close', () => { if (peer === p) { peer = null; scheduleRejoin(); } });
         peer.on('error', (e) => console.warn(e));
     });
 
-    socket.on('bcast-signal', ({ data }) => peer && peer.signal(data));
+    socket.on('bcast-signal', ({ from, data }) => { if (peer && from === bcasterId) try { peer.signal(data); } catch (_) {} });
     socket.on('viewer-count', ({ count }) => viewerCntEl.textContent = count);
     socket.on('broadcast-ended', () => endWatch(true));
-    socket.on('viewer-failed', () => { stateEl.innerHTML = '<span style="color: var(--c-pink);">⚠ BJ 오프라인</span>'; });
+    socket.on('viewer-failed', () => { if (joinedOnce) { scheduleRejoin(); return; } stateEl.innerHTML = '<span style="color: var(--c-pink);">⚠ BJ 오프라인</span>'; });
     socket.on('chat-msg', ({ text, sender, ts }) => {
         const div = document.createElement('div');
         div.style.marginBottom = '4px';
@@ -152,8 +220,11 @@
     btnLeave.addEventListener('click', () => endWatch(false));
 
     function endWatch(remote) {
-        if (peer) { try { peer.destroy(); } catch(_){} peer = null; }
-        if (elapsedTimer) clearInterval(elapsedTimer);
+        if (ended) return;
+        ended = true;
+        clearTimeout(rejoinTimer);
+        stopFollow();
+        dropPeer();
         socket.emit('viewer-leave');
         socket.disconnect();
         stateEl.textContent = remote ? '방송이 종료되었습니다' : '시청 종료';
