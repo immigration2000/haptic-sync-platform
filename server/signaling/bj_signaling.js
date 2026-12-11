@@ -47,6 +47,13 @@ module.exports = (httpServer, sessionMiddleware) => {
     const pairs    = new Map();    // socketId → peerSocketId
     const graces   = new Map();    // 스트리머 userId → 방송 종료 예약 타이머 (재접속 대기 중)
 
+    // 목록 화면이 쓰는 실제 상태 (통화 대기 / 통화 중 / 공개 방송 중)
+    require('./presence').set((userId) => ({
+        ready: waitingBJs.some(b => b.userId === userId),
+        busy:  Array.from(busyBJs.values()).some(b => b.userId === userId),
+        live:  Array.from(io.sockets.sockets.values()).some(s => s.broadcasterUserId === userId),
+    }));
+
     function bjListPublic() {
         return waitingBJs.map(b => ({ id: b.socketId, name: b.name, userId: b.userId }));
     }
@@ -219,7 +226,7 @@ module.exports = (httpServer, sessionMiddleware) => {
             socket.broadcasterName = name;
             socket.broadcastMode = mode;
             socket.viewers = new Set();
-            try { stmts.setBJOnline.run(1, userId); } catch (_) {}
+            // is_online 은 통화 대기 상태다 — 공개 방송은 여기서 건드리지 않는다 (presence.js)
             io.to('broadcast-lobby').emit('broadcast-list-update', listBroadcasters());
             socket.emit('broadcast-ready', { mode });
             if (resumed) socket.to(`broadcast-${userId}`).emit('broadcast-resumed');   // 시청자가 다시 합류한다
@@ -336,14 +343,12 @@ module.exports = (httpServer, sessionMiddleware) => {
         graces.set(userId, setTimeout(() => {
             graces.delete(userId);
             io.to(room).emit('broadcast-ended');
-            try { stmts.setBJOnline.run(0, userId); } catch (_) {}
         }, BCAST_GRACE_MS));
     }
 
     function endBroadcast(socket) {
         if (socket.broadcasterUserId) {
             for (const vid of socket.viewers || []) io.to(vid).emit('broadcast-ended');
-            try { stmts.setBJOnline.run(0, socket.broadcasterUserId); } catch (_) {}
             socket.leave(`broadcast-${socket.broadcasterUserId}`);
             socket.broadcasterUserId = null;
             socket.viewers = null;

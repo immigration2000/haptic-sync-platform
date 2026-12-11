@@ -60,7 +60,19 @@
         onToggle: (on) => { if (!on) stopFsEngine(); else if (ctrl === 'script' && mode === 'video') startFsEngine(); },
     });
 
+    // 못 걸었을 때 — 소켓·마이크를 놓고 다시 걸 수 있게 되돌린다.
+    // (전엔 대기 상태로 남아서 나중에 스트리머가 접속하는 순간 저절로 전화가 걸렸다)
+    function callFailed(msg) {
+        if (socket) { socket.disconnect(); socket = null; }
+        if (micStream) { for (const t of micStream.getTracks()) t.stop(); micStream = null; }
+        stateEl.innerHTML = `<span style="color: var(--c-pink);">${msg}</span>`;
+        btnStart.disabled = false;
+        btnStart.textContent = '다시 걸기';
+    }
+
     btnStart.addEventListener('click', async () => {
+        btnStart.disabled = true;
+        stateEl.textContent = '연결 중…';
         try {
             // 설정에서 고른 마이크를 쓴다 (없으면 자동). 실패 사유는 설정 패널에 적는다.
             micStream = CAM
@@ -73,24 +85,12 @@
             if (CAM) CAM.diag(camDiag, '⚠ ' + (e.pulseReason || e.message || '마이크를 열지 못했습니다'), 'bad');
         }
         socket = io();
-        let attempted = false;
-        socket.emit('user-enter');
-        socket.on('bj-list', (list) => {
-            if (attempted) return;
-            const bj = list.find(b => b.userId === CFG.bjId);
-            if (!bj) return;
-            attempted = true;
-            const tierEl = document.querySelector('input[name=tier]:checked');
-            const tier = tierEl ? tierEl.value : 'voice_1on1';
-            socket.emit('user-call', { bjSocketId: bj.id, bjUserIdTarget: CFG.bjId, kind: 'call', context: { tier } });
-            stateEl.textContent = '연결 중…';
-        });
-        setTimeout(() => {
-            if (!attempted && !peer) {
-                stateEl.innerHTML = '<span style="color: var(--c-pink);">⚠ 해당 BJ가 현재 오프라인입니다</span>';
-                actsStart.classList.add('hidden');
-            }
-        }, 3000);
+        const tierEl = document.querySelector('input[name=tier]:checked');
+        const tier = tierEl ? tierEl.value : 'voice_1on1';
+        // 바로 건다 — 통화 중/오프라인은 서버가 call-failed 로 알려준다
+        // (대기 목록에는 통화 중인 스트리머가 없어서, 목록을 보고 판단하면 '오프라인'으로 잘못 나온다)
+        socket.emit('user-call', { bjUserIdTarget: CFG.bjId, kind: 'call', context: { tier } });
+        socket.on('connect_error', () => { if (!peer) callFailed('⚠ 서버에 연결하지 못했습니다.'); });
         socket.on('paired', ({ peerId, peerName, initiator }) => {
             actsStart.classList.add('hidden');
             actsLive.classList.remove('hidden');
@@ -108,8 +108,7 @@
                       : reason === 'BJ_OFFLINE' ? '⚠ 해당 스트리머가 오프라인입니다.'
                       : reason === 'SERVICE_NOT_OFFERED' ? '⚠ 이 스트리머는 해당 통화를 제공하지 않습니다.'
                       : '⚠ 통화 실패';
-            stateEl.innerHTML = `<span style="color: var(--c-pink);">${msg}</span>`;
-            actsStart.classList.add('hidden');
+            callFailed(msg);
         });
     });
 

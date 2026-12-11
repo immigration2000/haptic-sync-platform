@@ -93,6 +93,7 @@
     function deactivateSessionCtrl() {
         sessCtrl.style.opacity = '0.5';
         sessCtrl.style.pointerEvents = 'none';
+        stopAutoCam();
         link.set(false);              // 통화가 끝나면 끈다 — 다음 상대에게 저절로 나가지 않게
         link.render();
     }
@@ -137,6 +138,28 @@
             try { for (const t of camStream.getVideoTracks()) peer.addTrack(t, camStream); } catch (_) {}
         }
         return camStream;
+    }
+
+    // ── 1:1 영상통화 — 연결되면 캠을 저절로 켜고, 끝나면 끈다 ──
+    // 켜둔 채로 두면 다음 음성통화 상대에게 카메라가 나간다.
+    let autoCam = false;
+    async function startAutoCam(peer) {
+        autoCam = !camStream;                 // 직접 켜둔 캠이면 끝날 때 끄지 않는다
+        const s = await ensureCamera();
+        if (!s) { autoCam = false; return; }  // 실패 사유는 ensureCamera 가 화면에 적는다
+        if (!Array.from(peers.values()).some(e => e.peer === peer)) {   // 카메라를 여는 사이 통화가 끝났다
+            if (!peers.size) stopAutoCam();
+            return;
+        }
+        setSessMode('cam');
+    }
+    function stopAutoCam() {
+        if (!autoCam) return;
+        autoCam = false;
+        if (camStream) { for (const t of camStream.getTracks()) t.stop(); camStream = null; }
+        cowatchVideo.srcObject = null;
+        cowatchPanel.classList.add('hidden');
+        if (sessMode === 'cam') setSessMode('call');
     }
 
     function setSessMode(m) {
@@ -279,6 +302,17 @@
 
     // ── Online / Offline
     const btnOnline = $('btn-online'), btnOffline = $('btn-offline'), hint = $('status-hint');
+    // 대기 등록은 소켓이 새로 붙을 때마다 다시 해야 한다 — 서버는 끊긴 소켓을 대기에서 뺀다.
+    // 화면 문구도 서버가 확인해 준 뒤에만 '등록됨' 으로 바꾼다.
+    let online = false;
+    function goOnline() { if (online && socket.connected) socket.emit('bj-online'); }
+    socket.on('connect', goOnline);
+    socket.on('disconnect', () => {
+        if (online) hint.innerHTML = '<span style="color: var(--c-yellow);">● 연결이 끊겨 다시 등록하는 중…</span>';
+    });
+    socket.on('bj-registered', () => {
+        hint.innerHTML = '<span style="color: var(--c-green);">● 대기 풀에 등록됨</span> — 사용자 요청 대기 중';
+    });
     btnOnline.addEventListener('click', async () => {
         if (!micStream) {
             try {
@@ -289,10 +323,10 @@
         }
         if (micStream) for (const t of micStream.getAudioTracks()) t.enabled = false;
         micOn = false;
-        socket.emit('bj-online', { userId: CFG.userId, name: CFG.name });
+        online = true;
+        goOnline();
         btnOnline.classList.add('hidden');
         btnOffline.classList.remove('hidden');
-        hint.innerHTML = '<span style="color: var(--c-green);">● 대기 풀에 등록됨</span> — 사용자 요청 대기 중';
     });
     btnOffline.addEventListener('click', () => location.reload());
 
@@ -350,8 +384,8 @@
             // 세션 컨트롤 활성화 + 현재 모드/제어 상태 전송
             activateSessionCtrl();
             try { peer.send('MODE:' + sessMode); peer.send('CTRL:' + sessCtrlSrc); peer.send('ALLOW:' + (allowDev ? '1' : '0')); } catch(_){}
-            // 사용자가 '캠' 옵션으로 진입했으면 자동 캠 모드
-            if (context && context.tier === 'cam') setSessMode('cam');
+            // 영상통화로 들어왔으면 자동 캠 모드 ('cam' 은 옛 이름)
+            if (context && (context.tier === 'video_1on1' || context.tier === 'cam')) startAutoCam(peer);
         });
         peer.on('data', (chunk) => {
             const text = chunk.toString();
@@ -484,8 +518,10 @@
     // ⚠ 예전에는 여기서 getUserMedia 를 따로 불러 **카메라 선택을 무시**했고(브라우저 기본값),
     //   실패하면 console.warn 으로 끝났다. ensureCamera() 한 길로 모은다 — 선택·진단·재사용이 같이 온다.
     async function startBJCamera(peer) {
+        autoCam = !camStream;                            // 끝나면 끈다 (startAutoCam 과 같은 이유)
         const s = await ensureCamera();
-        if (!s) return;                                  // 실패 사유는 ensureCamera 가 화면에 적는다
+        if (!s) { autoCam = false; return; }             // 실패 사유는 ensureCamera 가 화면에 적는다
+        if (!peers.size) { stopAutoCam(); return; }      // 카메라를 여는 사이 끝났다
         try { for (const t of s.getVideoTracks()) peer.addTrack(t, s); } catch (e) { console.warn('addTrack', e); }
     }
 

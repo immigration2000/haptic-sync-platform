@@ -107,14 +107,16 @@
                         <div class="bj-info">
                             <div class="bj-name">
                                 <%= bj.stage_name %>
-                                <% if (bj.is_dummy || bj.is_online) { %>
+                                <% if (bj.is_dummy || bj.is_live) { %>
                                     <span class="badge" style="background:rgba(255,80,80,0.2); color:#FF8080; font-size:9px; padding:2px 6px; margin-left:6px;">🔴 LIVE</span>
                                 <% } %>
                             </div>
                             <div class="bj-desc"><%= bj.description %></div>
                             <div class="bj-rate">
                                 <span>
-                                    <% if (bj.is_online) { %><span class="bj-online-dot"></span><span style="color: var(--c-green);">방송 중</span>
+                                    <% if (bj.is_dummy || bj.state === 'live') { %><span class="bj-online-dot"></span><span style="color: var(--c-green);">방송 중</span>
+                                    <% } else if (bj.state === 'ready') { %><span class="bj-online-dot"></span><span style="color: var(--c-green);">통화 가능</span>
+                                    <% } else if (bj.state === 'busy') { %><span class="bj-offline-dot"></span>통화 중
                                     <% } else { %><span class="bj-offline-dot"></span>오프라인<% } %>
                                 </span>
                                 <span><%= bj.rate_per_minute %> Rb/분</span>

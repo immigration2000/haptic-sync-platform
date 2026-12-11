@@ -5,6 +5,7 @@ const { requireAgeVerified, requireRole, requireLogin } = require('../middleware
 const activeSessions = require('../signaling/active_sessions');
 const { videoAccess } = require('../access');
 const svcTypes = require('../service_types');
+const presence = require('../signaling/presence');
 
 // BJ(실제/더미) 요금 정보 조회 헬퍼
 function resolveBJ(bjUserId) {
@@ -157,6 +158,7 @@ router.get('/', requireAgeVerified, (req, res) => {
     if (req.query.cowatchContent) {
         bjs = bjs.filter(b => svcTypes.has(b.services, 'video_1on1'));
     }
+    bjs = presence.decorate(bjs);
     let dummyRooms = [];
     if (getSettingBool('dummy_bj_enabled', true)) {
         dummyRooms = stmts.listActiveDummy.all().map(d => ({

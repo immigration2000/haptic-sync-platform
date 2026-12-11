@@ -97,17 +97,8 @@
             micStream = await navigator.mediaDevices.getUserMedia({ audio: AUDIO });
             for (const t of micStream.getAudioTracks()) t.enabled = false;
         } catch (e) { console.warn('mic denied', e); }
-        socket.emit('user-enter');
-    })();
-
-    let attempted = false;
-    socket.on('bj-list', (list) => {
-        if (attempted) return;
-        const bj = list.find(b => b.userId === CFG.bjUserId);
-        if (!bj) return;
-        attempted = true;
+        // 바로 건다 — 통화 중/오프라인은 서버가 call-failed 로 알려준다
         socket.emit('user-call', {
-            bjSocketId: bj.id,
             bjUserIdTarget: CFG.bjUserId,
             kind: 'cowatch',
             context: {
@@ -116,13 +107,8 @@
                 title: document.querySelector('.player-title')?.textContent,
             },
         });
-        stateEl.textContent = '연결 중…';
-    });
-    setTimeout(() => {
-        if (!attempted && !peer) {
-            stateEl.innerHTML = '<span style="color: var(--c-pink);">⚠ 해당 BJ가 현재 오프라인입니다</span>';
-        }
-    }, 3000);
+    })();
+    stateEl.textContent = '연결 중…';
 
     socket.on('paired', ({ peerId, peerName, initiator }) => {
         actsEl.classList.remove('hidden');
@@ -136,6 +122,8 @@
                   : reason === 'BJ_OFFLINE' ? '⚠ 해당 BJ가 오프라인입니다.'
                   : '⚠ 통화 실패';
         stateEl.innerHTML = `<span style="color: var(--c-pink);">${msg}</span>`;
+        if (socket) { socket.disconnect(); socket = null; }
+        if (micStream) { for (const t of micStream.getTracks()) t.stop(); micStream = null; }
     });
 
     function startPeer(peerId, initiator) {

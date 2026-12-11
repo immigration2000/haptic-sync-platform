@@ -188,7 +188,7 @@ app.use((req, res, next) => {
 app.get('/', (req, res) => {
     const vods = stmts.listContents.all('vod').slice(0, 10);
     const vrs  = stmts.listContents.all('vr').slice(0, 10);
-    const realBJs = stmts.listBJs.all();
+    const realBJs = require('./signaling/presence').decorate(stmts.listBJs.all());
     const dummyRooms = getSettingBool('dummy_bj_enabled', true) ? stmts.listActiveDummy.all() : [];
     const allBJs = [
         ...dummyRooms.map(d => ({
@@ -196,7 +196,7 @@ app.get('/', (req, res) => {
             rate_per_minute: d.rate_per_minute, is_online: 1, is_dummy: true,
             viewer_count: d.viewer_count, href: '/bj/dummy/' + d.id,
         })),
-        ...realBJs.map(b => ({ ...b, href: '/bj/call/' + b.id })),
+        ...realBJs.map(b => ({ ...b, href: (b.state === 'live' ? '/bj/watch/' : '/bj/call/') + b.id })),
     ];
     res.render('home', {
         title: '리얼하게 — 인터랙티브 VR 플랫폼',
