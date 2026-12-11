@@ -43,7 +43,7 @@
     const FS  = window.PulseFunscript;
     let socket = null, peer = null, micStream = null, micOn = false;
     let sigCount = null;      // 시그널 송·수신 계수기 (진단용)
-    let recvCount = 0, startMs = 0, elapsedTimer = null, session = null;
+    let startMs = 0, elapsedTimer = null, session = null;
     let mode = 'call';        // call | video
     let ctrl = 'manual';      // script | manual
     let fsEngine = null;      // funscript 자동 엔진
@@ -54,6 +54,11 @@
 
     function renderDev(s) { devEl.textContent = s.connected ? `연결됨 (${s.kind === 'serial' ? 'USB' : 'BLE'})` : '미연결'; }
     if (Dev) { renderDev(Dev.getStatus()); Dev.onChange(renderDev); }
+
+    // ── 따라하기 — 스트리머가 움직이는 것(기기·슬라이더·영상 스크립트)은 전부 이걸 켜야 내 기기로 나간다 ──
+    const follow = window.PulseLiveUI.createFollow({
+        onToggle: (on) => { if (!on) stopFsEngine(); else if (ctrl === 'script' && mode === 'video') startFsEngine(); },
+    });
 
     btnStart.addEventListener('click', async () => {
         try {
@@ -165,11 +170,9 @@
             else if (t.startsWith('ALLOW:')) setCtlAllowed(t.slice(6) === '1');
             else if (/^[LR][0-9]/.test(t)) {
                 // 스트리머 수동 TCode — 통화모드 또는 영상 manual일 때 적용.
-                // ⚠ 예전에는 줄 앞부분만 정규식으로 보고 토큰을 전부 보냈다.
-                //    'L050I100 <임의문자열>' 같은 줄이 통과했다. 이제 토큰별로 검증한다.
-                if ((mode === 'call' || ctrl === 'manual') && Dev && Dev.isConnected) {
-                    const n = Dev.sendRemote(t);
-                    if (n) { recvCount += n; recvEl.textContent = recvCount.toLocaleString() + ' cmd'; }
+                // 검증·속도 제한은 follow 가 한다 (줄에 이상한 토큰이 하나라도 있으면 통째로 버린다)
+                if ((mode === 'call' || ctrl === 'manual') && follow.feed(t)) {
+                    recvEl.textContent = follow.recv.toLocaleString() + ' cmd';
                 }
             }
         }
@@ -231,14 +234,14 @@
     function startFsEngine() {
         stopFsEngine();
         const fsPath = video.dataset.fs;
-        if (!fsPath || !FS) return;
+        if (!fsPath || !FS || !follow.on) return;
         const myLoad = ++fsLoadSeq;
         FS.loadMultiAxis(fsPath).then((axes) => {
             if (myLoad !== fsLoadSeq) return;   // 로드 중 정지/재시작됨 → 고아 엔진 방지
             if (!Object.keys(axes).length) return;
             fsEngine = new FS.MultiAxisEngine({
-                video, axes, intensityGetter: () => 1, sendOnce: true,
-                onCommand: (cmd) => { if (ctrl === 'script' && Dev && Dev.isConnected) Dev.send(cmd); },
+                video, axes, intensityGetter: () => follow.ratio, sendOnce: true,
+                onCommand: (cmd) => { if (ctrl === 'script' && follow.on && Dev && Dev.isConnected) Dev.send(cmd); },
             });
             fsEngine.start();
         });
@@ -420,6 +423,7 @@
     function endCall(remote) {
         if (ending) return; ending = true;
         stopFsEngine();
+        follow.stop();
         if (session)     { try { session.destroy(); } catch (_) {} session = null; }
         if (peer)        { try { peer.destroy(); } catch (_) {} peer = null; }
         if (micStream)   { for (const t of micStream.getTracks()) t.stop(); micStream = null; }

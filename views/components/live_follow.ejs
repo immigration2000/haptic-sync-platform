@@ -1,0 +1,7 @@
+<%# '따라하기' — 스트리머 기기 움직임을 내 기기가 따라 한다 (동작: js/core/live_link_ui.js) %>
+<div class="live-follow">
+    <button type="button" id="w-follow" class="btn btn-sm btn-primary" style="width:100%; min-height:44px; margin-top:10px;" disabled>▶ 따라하기</button>
+    <div id="w-follow-state" class="text-dim" style="font-size:12px; margin-top:6px; min-height:17px;" role="status"></div>
+    <label style="display:flex; justify-content:space-between; font-size:12px; margin-top:8px;" for="w-power"><span>움직임 크기</span><span id="w-power-v" class="mono">100%</span></label>
+    <input type="range" id="w-power" min="10" max="100" step="5" value="100" style="width:100%;">
+</div>

@@ -45,6 +45,7 @@
             <div class="panel">
                 <div class="panel-title">DEVICE STATUS</div>
                 <div id="player-dev-status" class="text-dim" style="font-size: 13px;"><span class="text-faint">우상단 메뉴에서 디바이스 연결</span></div>
+                <%- include('../components/live_follow') %>
             </div>
 
             <div class="panel">
@@ -70,4 +71,6 @@ window.__COWATCH__ = {
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/vendor/simple-peer.min.js"></script>
 <script src="/js/core/bj_session.js"></script>
-<script src="/js/pages/cowatch.js"></script>
+<script src="/js/core/live_link.js?v=1"></script>
+<script src="/js/core/live_link_ui.js?v=1"></script>
+<script src="/js/pages/cowatch.js?v=link1"></script>

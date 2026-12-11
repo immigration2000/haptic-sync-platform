@@ -55,6 +55,20 @@
         }
     }
 
+    // ── 내 기기 신호 보내기 (입력 기기 → 통화 상대) ──
+    // 상대가 받는 형식은 슬라이더와 같다. 회선이 막히면 쌓지 않고 버린다(지나간 위치는 쓸모없다).
+    const link = window.PulseLiveUI.createSend({
+        send: (cmd) => {
+            for (const { peer, dataReady } of peers.values()) {
+                if (dataReady && !(peer.bufferSize > 2048)) { try { peer.send(cmd); } catch (_) {} }
+            }
+        },
+        ready: () => Array.from(peers.values()).some((e) => e.dataReady),
+        waitText: '통화가 연결되면 켤 수 있습니다',
+        hint: () => (sessMode === 'video' && sessCtrlSrc === 'script')
+            ? '지금은 영상 스크립트가 움직입니다 — 세션 컨트롤에서 "내가 직접"을 누르세요' : '',
+    });
+
     // ── 세션 컨트롤 (모드/영상/제어소스) ──
     const sessCtrl   = $('session-ctrl');
     const btnModeCall  = $('mode-call');
@@ -73,11 +87,14 @@
     function activateSessionCtrl() {
         sessCtrl.style.opacity = '1';
         sessCtrl.style.pointerEvents = 'auto';
+        link.render();
         loadVideoList();
     }
     function deactivateSessionCtrl() {
         sessCtrl.style.opacity = '0.5';
         sessCtrl.style.pointerEvents = 'none';
+        link.set(false);              // 통화가 끝나면 끈다 — 다음 상대에게 저절로 나가지 않게
+        link.render();
     }
 
     let videoListLoaded = false;

@@ -144,7 +144,7 @@
         broadcasting = true;
         if (typeof bsPlay !== 'undefined' && bsPlay) bsPlay.disabled = !scriptAxes;
         if (devPanel) { devPanel.style.opacity = '1'; devPanel.style.pointerEvents = 'auto'; }
-        renderLink();
+        link.render();
     }
     const Dev = window.PulseDevice;   // 스트리머 본인 디바이스 (우상단에서 연결)
     const bdDevEl = $('bd-dev');
@@ -185,40 +185,11 @@
     });
 
     // ── 내 기기 신호 보내기 (입력 기기 → 시청자 전원) ──
-    // sendTcode 를 거치지 않는다 — 본인 출력 기기로는 device.js 릴레이가 이미 복사하므로 두 번 나간다.
-    const blBtn = $('bl-toggle'), blState = $('bl-state');
-    const link = window.PulseLiveLink && window.PulseLiveLink.createSender({
-        send: (cmd) => { if (broadcasting && socket && socket.connected) { socket.emit('bcast-tcode', { cmd }); logCmd(cmd); } },
+    const link = window.PulseLiveUI.createSend({
+        send: (cmd) => { socket.emit('bcast-tcode', { cmd }); logCmd(cmd); },
+        ready: () => !!(broadcasting && socket && socket.connected),
+        waitText: '송출을 시작하면 켤 수 있습니다',
     });
-    let blTimer = null;
-    function renderLink() {
-        if (!link || !blBtn) return;
-        const inp = Dev ? Dev.getInputStatus() : { connected: false };
-        blBtn.textContent = link.on ? '■ 신호 보내기 중지' : '▶ 내 기기 신호 보내기';
-        blBtn.className = 'btn btn-sm ' + (link.on ? 'btn-secondary' : 'btn-primary');
-        blBtn.disabled = !link.on && !(broadcasting && inp.connected);
-        let msg;
-        if (!inp.connected) msg = link.on ? '⚠ 기기 연결이 끊겼습니다 — 다시 연결되면 이어서 보냅니다'
-                                          : '상단 기기 메뉴의 "입력 기기"로 내 기기를 먼저 연결하세요';
-        else if (!link.on) msg = broadcasting ? '● ' + inp.label + ' 준비됨' : '● ' + inp.label + ' — 송출을 시작하면 켤 수 있습니다';
-        else if (!link.sent && link.unsupported) msg = '⚠ 이 기기가 보내는 값은 아직 지원하지 않는 형식입니다: ' + String(inp.lastLine).slice(0, 40);
-        else if (!link.sent) msg = '기기 신호를 기다리는 중…';
-        else msg = '● 시청자에게 보내는 중 · ' + link.sent.toLocaleString() + '회';
-        blState.textContent = msg;
-    }
-    function setLink(v) {
-        if (!link || link.on === v) return;
-        link.set(v);
-        clearInterval(blTimer); blTimer = null;
-        if (v) blTimer = setInterval(renderLink, 500);
-        else if (socket && socket.connected) socket.emit('bcast-tcode', { cmd: 'L050I1000 R050I1000 R150I1000 R250I1000' });  // 시청자 기기를 천천히 중앙으로
-        renderLink();
-    }
-    if (link && blBtn) {
-        blBtn.addEventListener('click', () => setLink(!link.on));
-        if (Dev) { Dev.onInput((line) => link.feed(line)); Dev.onChange(renderLink); }
-        renderLink();
-    }
 
     // ── 스크립트 재생 ─────────────────────────────────────────
     // 슬라이더를 손으로 움직이는 대신 funscript가 값을 만든다.
@@ -313,13 +284,14 @@
 
     function cleanup() {
         stopScript();                     // 송출을 끊으면 스크립트도 멈춘다
-        setLink(false);
+        link.set(false);
         dropPeers();
         if (stream) for (const t of stream.getTracks()) t.stop();
         stream = null;
         if (socket) socket.disconnect();
         socket = null;
         broadcasting = false;
+        link.render();
         if (devPanel) { devPanel.style.opacity = '0.5'; devPanel.style.pointerEvents = 'none'; }
         btnStart.classList.remove('hidden');
         btnStop.classList.add('hidden');

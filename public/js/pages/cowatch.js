@@ -32,7 +32,6 @@
     let intensity = 1.0;
     let mode = 'script'; // 'script' | 'manual'
     let engine = null;
-    let recvCount = 0;
     let session = null;
     let startMs = 0;
     let elapsedTimer = null;
@@ -47,12 +46,18 @@
     }
     if (Dev) { renderDev(Dev.getStatus()); Dev.onChange(renderDev); }
 
+    // ── 따라하기 — '스트리머 수동' 모드에서 켜야 움직인다 ──
+    const follow = window.PulseLiveUI.createFollow({
+        onToggle: (on) => { if (on && mode !== 'manual') setMode('manual'); },
+    });
+
     intensitySlider.addEventListener('input', () => {
         intensity = parseInt(intensitySlider.value, 10) / 100;
         intensityValue.textContent = intensitySlider.value + '%';
     });
 
     function setMode(m) {
+        if (m === 'script') follow.stop();
         mode = m;
         btnModeS.classList.toggle('btn-primary', m === 'script');
         btnModeS.classList.toggle('btn-ghost',   m !== 'script');
@@ -161,14 +166,9 @@
         });
         peer.on('data', (chunk) => {
             const text = chunk.toString();
-            // BJ가 보낸 명령 — manual 모드에서만 디바이스에 전달
-            for (const cmd of text.trim().split(/\s+/)) {
-                if (!cmd) continue;
-                if (/^[LR][0-9]\d{1,3}I\d+/.test(cmd)) {
-                    if (mode === 'manual' && Dev && Dev.isConnected) Dev.send(cmd);
-                    recvCount++;
-                    recvEl.textContent = recvCount.toLocaleString() + ' cmd';
-                }
+            // BJ가 보낸 명령 — manual 모드 + 따라하기를 켰을 때만 디바이스에 전달 (검증은 follow)
+            for (const line of text.split('\n')) {
+                if (mode === 'manual' && follow.feed(line)) recvEl.textContent = follow.recv.toLocaleString() + ' cmd';
             }
         });
         peer.on('stream', (stream) => {
@@ -200,6 +200,8 @@
     let ending = false;
     function endCall(remote) {
         if (ending) return; ending = true;
+        if (engine) { try { engine.stop(); } catch (_) {} }
+        follow.stop();
         if (session)     { try { session.destroy(); } catch (_) {} session = null; }
         if (peer)        { try { peer.destroy(); } catch (_) {} peer = null; }
         if (micStream)   { for (const t of micStream.getTracks()) t.stop(); micStream = null; }

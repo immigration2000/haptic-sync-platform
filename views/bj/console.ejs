@@ -80,7 +80,8 @@
             </div>
 
             <div class="card card-body">
-                <div class="panel-title">디바이스 가상 조작</div>
+                <div class="panel-title">디바이스 조작</div>
+                <%- include('../components/live_send') %>
                 <p class="text-faint mb-4" style="font-size: 12px;">키보드: ↑↓ 스트로크 · ←→ 롤 · W/S 피치</p>
 
                 <div class="mb-4">
@@ -169,5 +170,7 @@
 <script src="/js/vendor/simple-peer.min.js"></script>
 <script src="/js/core/ice_diag.js?v=6"></script>
 <script src="/js/core/camera.js?v=2"></script>
+<script src="/js/core/live_link.js?v=1"></script>
+<script src="/js/core/live_link_ui.js?v=1"></script>
 <script>window.__BJ_CONSOLE__ = { userId: <%= user.id %>, name: "<%= profile.stage_name %>" };</script>
-<script src="/js/pages/bj_console.js?v=cam2"></script>
+<script src="/js/pages/bj_console.js?v=link1"></script>

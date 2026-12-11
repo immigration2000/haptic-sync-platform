@@ -38,6 +38,7 @@
             <div class="panel panel-device">
                 <div class="panel-title">DEVICE</div>
                 <div id="player-dev-status" class="text-dim" style="font-size: 13px;"><span class="text-faint">우상단 메뉴에서 디바이스 연결</span></div>
+                <%- include('../components/live_follow') %>
             </div>
         </aside>
     </div>
@@ -54,5 +55,7 @@ window.__LIVE_PRIV__ = {
 <script src="/js/vendor/simple-peer.min.js"></script>
 <script src="/js/core/bj_session.js"></script>
 <script src="/js/core/view_preset.js?v=1"></script>
-<script src="/js/pages/live_priv.js"></script>
+<script src="/js/core/live_link.js?v=1"></script>
+<script src="/js/core/live_link_ui.js?v=1"></script>
+<script src="/js/pages/live_priv.js?v=link1"></script>
 <script>window.PulseViewPreset && PulseViewPreset.attach(document.getElementById('bj-video'), { key: 'priv' });</script>

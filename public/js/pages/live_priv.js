@@ -27,6 +27,9 @@
         render(Dev.getStatus()); Dev.onChange(render);
     }
 
+    // ── 따라하기 — 켜야만 스트리머 신호로 내 기기가 움직인다 ──
+    const follow = window.PulseLiveUI.createFollow();
+
     const AUDIO = { echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1 };
     let socket = io();
     let peer = null;
@@ -34,7 +37,6 @@
     let camStream = null;
     let micOn = false;
     let camOn = false;
-    let recvCount = 0;
     let session = null;
     let startMs = 0;
     let elapsedTimer = null;
@@ -97,13 +99,8 @@
         });
         peer.on('data', (chunk) => {
             const text = chunk.toString();
-            for (const cmd of text.trim().split(/\s+/)) {
-                if (!cmd) continue;
-                if (/^[LR][0-9]\d{1,3}I\d+/.test(cmd)) {
-                    if (Dev && Dev.isConnected) Dev.send(cmd);
-                    recvCount++;
-                    recvEl.textContent = recvCount.toLocaleString() + ' cmd';
-                }
+            for (const line of text.split('\n')) {
+                if (follow.feed(line)) recvEl.textContent = follow.recv.toLocaleString() + ' cmd';
             }
         });
         peer.on('stream', (stream) => {
@@ -156,6 +153,7 @@
     let ending = false;
     function endCall(remote) {
         if (ending) return; ending = true;
+        follow.stop();
         if (session)     { try { session.destroy(); } catch (_) {} session = null; }
         if (peer)        { try { peer.destroy(); } catch (_) {} peer = null; }
         if (micStream)   { for (const t of micStream.getTracks()) t.stop(); micStream = null; }

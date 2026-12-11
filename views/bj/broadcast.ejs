@@ -80,13 +80,7 @@
                 <div class="panel-title">디바이스 제어 (시청자 전원)</div>
                 <p class="text-faint" style="font-size:11px; margin-bottom:6px;">송출 시작 후 활성화. 슬라이더·방향키로 시청자들의 디바이스를 동시에 제어합니다.</p>
                 <div id="bd-dev" class="text-faint" style="font-size:11px; margin-bottom:10px;">💡 우상단에서 <strong>본인 디바이스를 연결</strong>하면 같은 동작이 본인 기기에도 재생됩니다(미리보기).</div>
-                <%# 내 기기 신호 보내기 — 입력 기기로 연결한 기기의 움직임을 '따라하기'를 켠 시청자에게 보낸다 %>
-                <div style="margin-bottom:14px; padding:10px; border:1px solid var(--border-soft); border-radius:8px;">
-                    <strong style="font-size:12px;">내 기기 연동</strong>
-                    <p class="text-faint" style="font-size:11px; margin:4px 0 8px;">내 기기가 움직이는 대로 시청자 기기가 따라 움직입니다. '따라하기'를 켠 시청자에게만 전달됩니다.</p>
-                    <button type="button" id="bl-toggle" class="btn btn-sm btn-primary" style="width:100%;" disabled>▶ 내 기기 신호 보내기</button>
-                    <div id="bl-state" class="text-faint" style="font-size:11px; margin-top:6px;" role="status"></div>
-                </div>
+                <%- include('../components/live_send') %>
                 <% const AX = [['L0','스트로크 ↑↓','#FF2D5E'],['R0','롤 ←→','#7B2DFF'],['R2','피치 W/S','#5EFFB0']]; %>
                 <% AX.forEach(a => { %>
                     <div style="margin-bottom:10px;">
@@ -132,4 +126,5 @@ window.__BROADCAST__ = { userId: <%= user.id %>, name: "<%= profile.stage_name %
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/vendor/simple-peer.min.js"></script>
 <script src="/js/core/live_link.js?v=1"></script>
-<script src="/js/pages/broadcast.js?v=link1"></script>
+<script src="/js/core/live_link_ui.js?v=1"></script>
+<script src="/js/pages/broadcast.js?v=link2"></script>

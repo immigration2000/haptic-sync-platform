@@ -26,52 +26,13 @@
         devStatusEl.innerHTML = s.connected
             ? `<span style="color: var(--c-green); font-weight:600;">● 연결됨</span> · ${s.kind === 'serial' ? 'USB' : 'BLE'}`
             : '상단 메뉴에서 기기를 연결한 뒤 따라하기를 누르면 스트리머의 움직임을 따라갑니다.';
-        // 기기가 끊기면 따라하기도 끈다 — 자동으로 다시 붙는 순간 갑자기 움직이지 않게
-        if (!s.connected && link && link.on) { link.set(false); followNote = '기기 연결이 끊겨 따라하기를 껐습니다'; }
-        renderFollow();
     }
-
     // ── 따라하기 — 기본 꺼짐. 시청자가 직접 켜야만 기기가 움직인다 ──
-    const btnFollow = $('w-follow'), followEl = $('w-follow-state'), powerEl = $('w-power');
-    let followNote = '';
-    const link = (window.PulseLiveLink && Dev) ? window.PulseLiveLink.createReceiver({
-        send: (line) => Dev.sendRemote(line),
-        busy: () => Dev.getStatus().queued > 1,
-    }) : null;
-    function renderFollow() {
-        if (!link || !btnFollow) return;
-        const ok = Dev.isConnected;
-        btnFollow.disabled = !ok && !link.on;
-        btnFollow.textContent = link.on ? '■ 즉시 정지' : '▶ 따라하기';
-        btnFollow.className = 'btn btn-sm ' + (link.on ? 'btn-secondary' : 'btn-primary');
-        const live = link.lastAt && Date.now() - link.lastAt < 3000;
-        followEl.textContent = link.on ? (live ? '● 스트리머를 따라 움직이는 중' : '스트리머 신호를 기다리는 중…')
-            : followNote || (live ? '● 스트리머가 기기 신호를 보내고 있어요' : '');
-        if (devRecvEl) devRecvEl.textContent = link.recv.toLocaleString();
-    }
-    function stopFollow(note) {
-        if (!link || !link.on) return;
-        link.set(false);
-        followNote = note || '';
-        if (Dev.isConnected) Dev.send('DSTOP');
-        renderFollow();
-    }
-    if (link && btnFollow) {
-        btnFollow.addEventListener('click', () => {
-            if (link.on) { stopFollow('정지했습니다'); return; }
-            if (!Dev.isConnected) return;
-            followNote = '';
-            link.set(true);
-            renderFollow();
-        });
-        const applyPower = () => { link.setRatio(powerEl.value); $('w-power-v').textContent = powerEl.value + '%'; };
-        powerEl.addEventListener('input', applyPower);
-        applyPower();
-        setInterval(renderFollow, 500);
-    }
+    const follow = window.PulseLiveUI.createFollow();
+    if (devRecvEl) setInterval(() => { devRecvEl.textContent = follow.recv.toLocaleString(); }, 500);
     if (Dev) { renderDev(Dev.getStatus()); Dev.onChange(renderDev); }
     socket.on('bcast-tcode', ({ cmd }) => {
-        if (link) link.feed(cmd);        // 검증·속도 제한 후 Dev.sendRemote 로 나간다
+        follow.feed(cmd);        // 검증·속도 제한 후 Dev.sendRemote 로 나간다
     });
 
     // ── 합류·재합류 ── 스트리머나 내 인터넷이 잠깐 끊겨도 이어서 본다
@@ -223,7 +184,7 @@
         if (ended) return;
         ended = true;
         clearTimeout(rejoinTimer);
-        stopFollow();
+        follow.stop();
         dropPeer();
         socket.emit('viewer-leave');
         socket.disconnect();

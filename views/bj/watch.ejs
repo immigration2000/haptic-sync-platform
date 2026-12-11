@@ -38,10 +38,7 @@
             <div class="panel panel-device">
                 <div class="panel-title">디바이스</div>
                 <div id="w-dev-status" class="text-dim" style="font-size: 13px;">상단 메뉴에서 기기를 연결한 뒤 따라하기를 누르면 스트리머의 움직임을 따라갑니다.</div>
-                <button type="button" id="w-follow" class="btn btn-sm btn-primary" style="width:100%; min-height:44px; margin-top:10px;" disabled>▶ 따라하기</button>
-                <div id="w-follow-state" class="text-dim" style="font-size:12px; margin-top:6px; min-height:17px;" role="status"></div>
-                <label style="display:flex; justify-content:space-between; font-size:12px; margin-top:8px;" for="w-power"><span>움직임 크기</span><span id="w-power-v" class="mono">100%</span></label>
-                <input type="range" id="w-power" min="10" max="100" step="5" value="100" style="width:100%;">
+                <%- include('../components/live_follow') %>
                 <div class="mono text-faint" style="font-size: 11px; margin-top: 8px;">스트리머 제어 수신 <span id="w-dev-recv">0</span> cmd</div>
             </div>
 
@@ -77,6 +74,7 @@ window.__WATCH__ = { bjUserId: <%= bj.id %>, bjName: "<%= bj.stage_name %>", myN
 <script src="/js/vendor/simple-peer.min.js"></script>
 <script src="/js/core/view_preset.js?v=1"></script>
 <script src="/js/core/live_link.js?v=1"></script>
-<script src="/js/pages/watch.js?v=link1"></script>
+<script src="/js/core/live_link_ui.js?v=1"></script>
+<script src="/js/pages/watch.js?v=link2"></script>
 <%# 시청자 표시 프리셋 — 받은 화면을 자기 화면에 맞게 보는 도구 (스트림은 안 건드린다) %>
 <script>window.PulseViewPreset && PulseViewPreset.attach(document.getElementById('bj-video'), { key: 'watch' });</script>
