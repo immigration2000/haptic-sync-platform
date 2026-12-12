@@ -40,6 +40,8 @@
             </div>
             <div class="ps-modal-backdrop" id="ps-modal" hidden>
                 <div class="ps-modal">
+                    <button type="button" id="ps-btn-stop" hidden
+                            style="width:100%;min-height:48px;margin-bottom:14px;border:0;border-radius:10px;background:#E5233D;color:#fff;font-size:16px;font-weight:700;cursor:pointer;">■ 기기 즉시 정지</button>
                     <div class="ps-modal-tag" id="ps-modal-tag">결제 안내</div>
                     <h3 class="ps-modal-title" id="ps-modal-title">통화를 계속하시겠어요?</h3>
                     <div class="ps-modal-bj" id="ps-modal-bj">—</div>
@@ -77,6 +79,15 @@
         const btnCancel= $('ps-btn-cancel');
         const chargeLink = $('ps-charge-link');
 
+        // 이 창이 화면의 '즉시 정지' 를 덮으므로 여기에도 둔다 — 기기가 연결돼 있을 때만 보인다
+        const btnStop = $('ps-btn-stop');
+        btnStop.addEventListener('click', () => {
+            try { if (opts.stopDevice) opts.stopDevice(); } catch (e) { console.warn(e); }
+            const D = window.PulseDevice;
+            if (D && D.isConnected) D.send('DSTOP');
+            btnStop.textContent = '정지했습니다';
+        });
+
         function showModal(isExtend) {
             phase = 'modal';
             modalTag.textContent = isExtend ? '시간 연장' : '결제 안내';
@@ -91,6 +102,8 @@
             elMsg.style.display = lack ? 'block' : 'none';
             btnPay.disabled = lack;
             chargeLink.hidden = !lack;
+            btnStop.hidden = !(window.PulseDevice && window.PulseDevice.isConnected);
+            btnStop.textContent = '■ 기기 즉시 정지';
             modal.hidden = false;
         }
         function hideModal() { modal.hidden = true; }

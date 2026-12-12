@@ -86,6 +86,7 @@
                 session = window.PulseSession.create({
                     bjUserId: CFG.bjUserId, peerName: CFG.bjName, kind: 'live-priv',
                     onTerminate: () => endCall(false),
+                    stopDevice: () => follow.stop('정지했습니다'),
                 });
                 session.startFreePreview();
             }

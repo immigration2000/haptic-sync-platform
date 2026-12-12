@@ -148,6 +148,7 @@
                 session = window.PulseSession.create({
                     bjUserId: CFG.bjUserId, peerName: CFG.bjName, kind: 'cowatch',
                     onTerminate: () => endCall(false),
+                    stopDevice: () => { setMode('manual'); follow.stop('정지했습니다'); },   // 스크립트도 멈춘다
                 });
                 session.startFreePreview();
             }

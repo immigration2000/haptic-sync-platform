@@ -81,7 +81,7 @@
     const btnModeCam   = $('mode-cam');
     const camHint      = $('cam-hint');
     let sessMode = 'call';   // call | video | cam
-    let sessCtrlSrc = 'manual';
+    let sessCtrlSrc = 'script';   // 화면의 기본 선택(스크립트 자동)과 같아야 한다 — 영상 모드에서만 뜻이 있다
     let camStream = null;    // 스트리머 캠 (캠 모드)
 
     function activateSessionCtrl() {

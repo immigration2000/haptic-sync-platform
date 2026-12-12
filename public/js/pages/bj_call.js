@@ -136,6 +136,7 @@
                 session = window.PulseSession.create({
                     bjUserId: CFG.bjId, peerName: CFG.bjName, kind: 'call',
                     onTerminate: () => endCall(false),
+                    stopDevice: () => follow.stop('정지했습니다'),
                 });
                 session.startFreePreview();
             }
@@ -168,9 +169,9 @@
             else if (t.startsWith('CTRL:'))  setCtrl(t.slice(5));
             else if (t.startsWith('ALLOW:')) setCtlAllowed(t.slice(6) === '1');
             else if (/^[LR][0-9]/.test(t)) {
-                // 스트리머 수동 TCode — 통화모드 또는 영상 manual일 때 적용.
+                // 스트리머 수동 TCode — 통화·캠 모드 또는 영상 manual일 때 적용.
                 // 검증·속도 제한은 follow 가 한다 (줄에 이상한 토큰이 하나라도 있으면 통째로 버린다)
-                if ((mode === 'call' || ctrl === 'manual') && follow.feed(t)) {
+                if ((mode !== 'video' || ctrl === 'manual') && follow.feed(t)) {
                     recvEl.textContent = follow.recv.toLocaleString() + ' cmd';
                 }
             }
@@ -191,6 +192,7 @@
     function setMode(m) {
         mode = (m === 'video') ? 'video' : (m === 'cam') ? 'cam' : 'call';
         modeEl.textContent = (mode === 'video') ? '영상 시청' : (mode === 'cam') ? '스트리머 캠 (1:1)' : '통화 전용';
+        renderCtrl();
         if (mode === 'video' || mode === 'cam') {
             callView.classList.add('hidden');
             videoView.classList.remove('hidden');
@@ -223,9 +225,13 @@
         if (ctrl === 'script') startFsEngine();
     }
 
+    function renderCtrl() {
+        ctrlEl.textContent = (mode === 'video' && ctrl === 'script') ? '영상 스크립트(자동)' : '스트리머 수동';
+    }
+
     function setCtrl(c) {
         ctrl = (c === 'script') ? 'script' : 'manual';
-        ctrlEl.textContent = (ctrl === 'script') ? '영상 스크립트(자동)' : 'BJ 수동';
+        renderCtrl();
         if (ctrl === 'script' && mode === 'video') startFsEngine();
         else stopFsEngine();
     }

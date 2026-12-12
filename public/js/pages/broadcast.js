@@ -78,6 +78,7 @@
     });
 
     btnStop.addEventListener('click', () => {
+        link.set(false);                  // 중앙 복귀 신호는 방송을 끝내기 전에 보내야 시청자에게 간다
         if (socket) socket.emit('broadcast-stop');
         cleanup();
     });
@@ -288,8 +289,11 @@
         dropPeers();
         if (stream) for (const t of stream.getTracks()) t.stop();
         stream = null;
-        if (socket) socket.disconnect();
+        // 바로 끊으면 서버가 방금 보낸 broadcast-stop 을 버린다(같은 묶음으로 도착하면 '끊긴 뒤 온 패킷' 취급)
+        // → 시청자가 20초 동안 '다시 연결하는 중' 에 머문다. 조금 뒤에 끊는다.
+        const s = socket;
         socket = null;
+        if (s) { s.off(); setTimeout(() => s.disconnect(), 500); }
         broadcasting = false;
         link.render();
         if (devPanel) { devPanel.style.opacity = '0.5'; devPanel.style.pointerEvents = 'none'; }
