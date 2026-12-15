@@ -107,6 +107,11 @@ router.get('/demo', (req, res) => {
     res.render('support/demo', { layout: false });
 });
 
+// 폰으로 조작 — 폰 센서(흔들기·돌리기)로 같은 폰에 연결한 기기를 움직인다. 진단 창과 같은 이유로 로그인 요구 안 함.
+router.get('/motion', (req, res) => {
+    res.render('support/motion', { title: '폰으로 조작' });
+});
+
 // 축별 AUTO 페이더 실기기 점검 — 영상 없이 화면 안의 4축 테스트 스크립트로 돈다. 시연 화면과 같은 조건.
 router.get('/axis-test', (req, res) => {
     res.render('support/axis_test', { layout: false });

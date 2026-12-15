@@ -1,0 +1,51 @@
+<%# 폰으로 조작 (2026-12-15) — 폰을 흔들고 돌리고 기울여 같은 폰에 연결한 기기를 움직인다.
+    MiraPlay 'Gesture Sync' Auto 모드와 같은 방식. 로직은 motion_ctl.js, 전송은 PulseAxisSender → PulseDevice.
+    1단계는 같은 폰의 기기만. 상대 기기로 보내기는 2단계(통화·방송의 '신호 보내기'에 연결). %>
+<section class="container" style="max-width:560px;padding-top:var(--sp-5);padding-bottom:120px;">
+    <div class="section-eyebrow">PHONE MOTION</div>
+    <h1 class="section-title" style="margin-bottom:6px;">📱 폰으로 조작</h1>
+    <p class="text-dim" style="font-size:14px;margin-bottom:16px;">
+        폰을 <strong>흔들면 왕복</strong>, <strong>돌리면 회전</strong>합니다. 시작할 때 폰 자세가 중앙이 됩니다.
+    </p>
+
+    <div class="card card-body mb-4">
+        <div id="mo-dev" class="text-dim" style="font-size:14px;">기기 확인 중…</div>
+        <div id="mo-warn" class="mt-2" style="font-size:13px;color:var(--c-yellow);display:none;"></div>
+    </div>
+
+    <div class="card card-body mb-4">
+        <button type="button" id="mo-start" class="btn btn-primary btn-block btn-lg">▶ 조작 시작</button>
+        <button type="button" id="mo-stop" class="btn btn-block btn-lg hidden"
+                style="background:#E5233D;color:#fff;font-weight:700;min-height:64px;font-size:18px;">■ 즉시 정지</button>
+        <button type="button" id="mo-zero" class="btn btn-ghost btn-block mt-3" disabled>⟳ 지금 자세를 중앙으로</button>
+        <div id="mo-state" class="text-faint mt-3" style="font-size:13px;text-align:center;"></div>
+    </div>
+
+    <div class="card card-body mb-4">
+        <div class="panel-title">움직임</div>
+        <div id="mo-bars" style="display:grid;gap:10px;font-size:13px;"></div>
+        <div class="mono text-faint mt-3" style="font-size:12px;">
+            흔들기 <span id="mo-shake">0.0</span> · 속도 <span id="mo-freq">0.0</span>회/초
+        </div>
+    </div>
+
+    <div class="card card-body">
+        <div class="panel-title">설정</div>
+        <label class="form-label" for="mo-power">움직임 크기 <b id="mo-power-v">30%</b></label>
+        <input type="range" id="mo-power" min="10" max="100" step="5" value="30" style="width:100%;">
+        <label class="form-label mt-4" for="mo-sens">흔들기 감도 <b id="mo-sens-v">1.0×</b></label>
+        <input type="range" id="mo-sens" min="0.5" max="2" step="0.1" value="1" style="width:100%;">
+        <label class="form-label mt-4" for="mo-range">기울기 범위 <b id="mo-range-v">45°</b>
+            <span class="text-faint" style="font-weight:400;">(이만큼 돌리면 끝까지)</span></label>
+        <input type="range" id="mo-range" min="15" max="90" step="5" value="45" style="width:100%;">
+        <div class="form-label mt-4">움직일 축</div>
+        <div id="mo-axes" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px;"></div>
+        <p class="text-faint mt-3" style="font-size:12px;">
+            기기가 지원하지 않는 축은 꺼 두세요. 처음에는 크기를 낮게 두고 시작하세요.
+        </p>
+    </div>
+</section>
+
+<script src="/js/core/axis_sender.js?v=1"></script>
+<script src="/js/core/motion_ctl.js?v=1"></script>
+<script src="/js/pages/motion.js?v=1"></script>
