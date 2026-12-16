@@ -63,6 +63,14 @@ docs/design/
 그리고 `contents` 테이블에 한 줄(관리자 `/admin/contents/add` 와 같은 INSERT). 올리기 전에 DB 백업(`VACUUM INTO data/backups/...`).
 - **축 하나만 쓰는 영상도 나머지 축 스크립트를 '50 고정' 파일로 같이 둔다** — 없으면 AUTO 규칙 때문에 그 축이 혼자 움직인다.
 
+### 안내·소개·투자 영상 (`pitch/`, 완성본만)
+- `demo_guide_mobile.mp4` · `demo_guide_pc.mp4` — 시연 페이지까지 가는 길 안내
+- `realhage_intro.mp4` — 사이트 소개
+- `realhage_pitch_user.mp4`(89초) · `realhage_pitch_streamer.mp4`(75초) — 투자자용, 이용자편·스트리머편. 하드웨어 장면(3축·강도 조절·제어 구조·검증 수치) 포함
+- ⚠ 만든 엔진(캔버스 + WebCodecs 녹화 페이지)은 임시 폴더에 있다가 지워져서 **원본이 없다.** 고치려면 새로 만들어야 한다.
+  화면은 운영 사이트를 캡처하면서 이미지·영상을 흐리게 처리했고, 수치는 코드·`PROJECT_STATUS.md` 에 있는 것만 썼다.
+  영상의 "TCode V3" 표기는 지금 사이트 표기(V4+)와 다르다.
+
 ## 남은 것 · 주의
 
 - **실기기 확인**: 시연 화면 시나리오, 소개 영상 7편 모두 실기기로는 아직 안 돌려 봤다. 처음엔 기기를 비우고.
