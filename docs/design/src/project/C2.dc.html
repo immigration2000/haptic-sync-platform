@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>C2 파형과 회전 다이얼</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#111118}
+</style>
+</helmet>
+<div style="width: 640px; height: 440px; box-sizing: border-box; padding: 16px; background: #111118; color: #F2F2F5; font-family: Inter, 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h1 style="margin: 0; font-size: 18px; font-weight: 700">C2 · 파형 + 회전 다이얼</h1>
+<span style="font-size: 12px; color: #9A9AAB">2D 다이어그램 · 2단계</span>
+</div>
+<canvas ref="{{ setCv }}" width="1216" height="640" style="width: 608px; height: 320px; border-radius: 12px; background: #0B0B10; display: block" aria-label="축별 파형과 회전 다이얼 애니메이션"></canvas>
+<p style="margin: 0; font-size: 14px; color: #D4D4E0">{{ caption }}</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":440}}'>
+class Component extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  cols() { return { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020' }; }
+  names() { return { L0: '왕복', R0: '회전', R1: '좌우', R2: '앞뒤' }; }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, Hh = cv.height, C = this.cols(), N = this.names(), self = this;
+    g.clearRect(0, 0, W, Hh);
+    this._hist = (this._hist || []).concat([r.p]).slice(-240);
+    var ks = ['L0', 'R0', 'R1', 'R2'], lw = W * 0.62, lh = (Hh - 40) / 4;
+    ks.forEach(function (k, j) {
+      var on = r.k === k || r.k === 'ALL' || r.k === 'AUTO', y0 = 20 + j * lh;
+      g.fillStyle = j % 2 ? '#15151D' : '#181822'; g.fillRect(0, y0, lw, lh);
+      g.fillStyle = on ? C[k] : '#5A5A6C'; g.font = '700 24px Inter, sans-serif'; g.textAlign = 'left'; g.fillText(k + ' ' + N[k], 16, y0 + 32);
+      g.strokeStyle = on ? C[k] : '#3A3A48'; g.lineWidth = on ? 4 : 2; g.beginPath();
+      self._hist.forEach(function (p, i, arr) { var x = lw - (arr.length - 1 - i) * (lw / 240), y = y0 + lh - 10 - p[k] * (lh - 30); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.stroke();
+    });
+    var cx0 = lw + (W - lw) / 2;
+    [['R0', 0], ['R1', 1], ['R2', 2]].forEach(function (o) {
+      var k = o[0], cy = 70 + o[1] * 185, on = r.k === k || r.k === 'ALL' || r.k === 'AUTO', a = (r.p[k] - 0.5) * 1.8;
+      g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 6; g.beginPath(); g.arc(cx0, cy + 30, 60, 0, 6.2832); g.stroke();
+      g.strokeStyle = on ? C[k] : '#3A3A48'; g.lineWidth = 8; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx0, cy + 30); g.lineTo(cx0 + Math.sin(a) * 60, cy + 30 - Math.cos(a) * 60); g.stroke();
+      g.fillStyle = on ? '#F2F2F5' : '#7A7A8C'; g.font = '600 20px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(k + ' 각도', cx0, cy + 116);
+    });
+    if (r.k === 'AUTO') { g.fillStyle = '#3DDC84'; g.font = '700 26px Inter, sans-serif'; g.textAlign = 'right'; g.fillText('● AUTO', lw - 16, 52); }
+  }
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var r = self.sim((now - t0) / 1000);
+      if (r.i !== last) { last = r.i; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, (now - t0) / 1000);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+</script>
+</body>
+</html>

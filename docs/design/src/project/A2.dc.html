@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>A2 기기 궤적과 축 표시</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#111118}
+</style>
+</helmet>
+<div style="width: 640px; height: 440px; box-sizing: border-box; padding: 16px; background: #111118; color: #F2F2F5; font-family: Inter, 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h1 style="margin: 0; font-size: 18px; font-weight: 700">A2 · 궤적 + 축 표시</h1>
+<span style="font-size: 12px; color: #9A9AAB">기기 중심 3D · 2단계</span>
+</div>
+<canvas ref="{{ setCv }}" width="1216" height="640" style="width: 608px; height: 320px; border-radius: 12px; background: #0B0B10; display: block" aria-label="기기 입체 애니메이션, 궤적과 축 표시"></canvas>
+<p style="margin: 0; font-size: 14px; color: #D4D4E0">{{ caption }}</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":440}}'>
+class Component extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  proj(x, y, z, c) {
+    var cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+    var X = x * cy - z * sy, Z = x * sy + z * cy, Y = y * cp - Z * sp;
+    Z = y * sp + Z * cp;
+    var k = c.f / (c.d + Z);
+    return [c.cx + X * k, c.cy - Y * k, Z];
+  }
+  camPos(c) {
+    var cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+    return [-c.d * cp * Math.sin(c.yaw), -c.d * sp, -c.d * cp * Math.cos(c.yaw)];
+  }
+  shade(rgb, k) { return 'rgb(' + rgb.map(function (v) { return Math.round(Math.min(255, v * k)); }).join(',') + ')'; }
+  box(g, c, a, b, rgb) {
+    var self = this, L = [-0.5, 0.8, -0.6], cam = this.camPos(c);
+    var P = [[a[0],a[1],a[2]],[b[0],a[1],a[2]],[b[0],b[1],a[2]],[a[0],b[1],a[2]],[a[0],a[1],b[2]],[b[0],a[1],b[2]],[b[0],b[1],b[2]],[a[0],b[1],b[2]]];
+    var F = [[[0,1,2,3],[0,0,-1]],[[5,4,7,6],[0,0,1]],[[4,0,3,7],[-1,0,0]],[[1,5,6,2],[1,0,0]],[[3,2,6,7],[0,1,0]],[[4,5,1,0],[0,-1,0]]];
+    F.forEach(function (f) {
+      var ctr = [0,0,0]; f[0].forEach(function (i) { ctr[0] += P[i][0] / 4; ctr[1] += P[i][1] / 4; ctr[2] += P[i][2] / 4; });
+      var n = f[1];
+      if (n[0] * (cam[0] - ctr[0]) + n[1] * (cam[1] - ctr[1]) + n[2] * (cam[2] - ctr[2]) <= 0) return;
+      var lit = 0.45 + 0.55 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      g.beginPath();
+      f[0].forEach(function (i, j) { var q = self.proj(P[i][0], P[i][1], P[i][2], c); j ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); });
+      g.closePath(); g.fillStyle = self.shade(rgb, lit); g.fill();
+    });
+  }
+  receiver(g, c, p) {
+    var self = this, cam = this.camPos(c), L = [-0.5, 0.8, -0.6];
+    var C = [0, 1.45 + (p.L0 - 0.5) * 0.9, -0.75];
+    var r = (p.R1 - 0.5) * 0.9, q = (p.R2 - 0.5) * 0.9, w = (p.R0 - 0.5) * 5;
+    var d = [-Math.sin(r), Math.cos(r) * Math.cos(q), Math.cos(r) * Math.sin(q)];
+    var u = [d[1], -d[0], 0], ul = Math.hypot(u[0], u[1]) || 1; u = [u[0] / ul, u[1] / ul, 0];
+    var v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+    var R = 0.34, H = 0.55, N = 28, quads = [];
+    function pt(a, s) { var cs = Math.cos(a), sn = Math.sin(a); return [C[0] + s * H * d[0] + R * (u[0] * cs + v[0] * sn), C[1] + s * H * d[1] + R * (u[1] * cs + v[1] * sn), C[2] + s * H * d[2] + R * (u[2] * cs + v[2] * sn)]; }
+    for (var i = 0; i < N; i++) {
+      var a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832, am = (a0 + a1) / 2;
+      var n = [u[0] * Math.cos(am) + v[0] * Math.sin(am), u[1] * Math.cos(am) + v[1] * Math.sin(am), u[2] * Math.cos(am) + v[2] * Math.sin(am)];
+      var m = pt(am, 0);
+      if (n[0] * (cam[0] - m[0]) + n[1] * (cam[1] - m[1]) + n[2] * (cam[2] - m[2]) <= 0) continue;
+      var lit = 0.4 + 0.6 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      quads.push({ pts: [pt(a0, -1), pt(a1, -1), pt(a1, 1), pt(a0, 1)], lit: lit });
+    }
+    quads.forEach(function (o) {
+      g.beginPath(); o.pts.forEach(function (P, j) { var s = self.proj(P[0], P[1], P[2], c); j ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); });
+      g.closePath(); g.fillStyle = self.shade([139, 124, 255], o.lit); g.fill(); g.strokeStyle = g.fillStyle; g.stroke();
+    });
+    var top = [C[0] + H * d[0], C[1] + H * d[1], C[2] + H * d[2]];
+    if (d[0] * (cam[0] - top[0]) + d[1] * (cam[1] - top[1]) + d[2] * (cam[2] - top[2]) > 0) {
+      g.beginPath();
+      for (var j = 0; j <= N; j++) { var s = self.proj.apply(self, pt(j / N * 6.2832, 1).concat([c])); j ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); }
+      g.fillStyle = '#C9C0FF'; g.fill();
+    }
+    var mk = pt(w, 1), mk2 = pt(w, -1), a = self.proj(mk[0], mk[1], mk[2], c), b = self.proj(mk2[0], mk2[1], mk2[2], c);
+    g.strokeStyle = '#3DDC84'; g.lineWidth = 6; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.lineWidth = 1;
+    return C;
+  }
+  arrow(g, x, y, kind, on, col) {
+    g.save(); g.translate(x, y); g.globalAlpha = on ? 1 : 0.22; g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 5; g.lineCap = 'round';
+    g.beginPath();
+    if (kind === 'L0') { g.moveTo(0, -34); g.lineTo(0, 34); g.stroke(); g.beginPath(); g.moveTo(-12, -22); g.lineTo(0, -38); g.lineTo(12, -22); g.moveTo(-12, 22); g.lineTo(0, 38); g.lineTo(12, 22); g.stroke(); }
+    else if (kind === 'R0') { g.ellipse(0, 0, 34, 14, 0, 0.3, 5.9); g.stroke(); g.beginPath(); g.moveTo(26, -16); g.lineTo(34, -4); g.lineTo(20, -2); g.stroke(); }
+    else if (kind === 'R1') { g.arc(0, 30, 44, -2.4, -0.74); g.stroke(); }
+    else { g.ellipse(0, 0, 14, 34, 0, -1.2, 1.2); g.stroke(); }
+    g.restore();
+    g.save(); g.globalAlpha = on ? 1 : 0.35; g.fillStyle = col; g.font = '700 26px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(kind, x, y + 66); g.restore();
+  }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, Hh = cv.height, self = this;
+    var bg = g.createRadialGradient(W * 0.45, Hh * 0.55, 40, W * 0.45, Hh * 0.55, W * 0.7);
+    bg.addColorStop(0, '#1C1B2B'); bg.addColorStop(1, '#0B0B10'); g.fillStyle = bg; g.fillRect(0, 0, W, Hh);
+    var c = { yaw: -0.55 + Math.sin(t * 0.25) * 0.18, pitch: -0.32, cx: W * 0.42, cy: Hh * 0.74, f: 900, d: 6.5 };
+    g.strokeStyle = 'rgba(139,124,255,0.16)'; g.lineWidth = 2;
+    for (var i = -4; i <= 4; i++) {
+      var a = this.proj(i * 0.6, 0, -2.4, c), b = this.proj(i * 0.6, 0, 2.4, c), a2 = this.proj(-2.4, 0, i * 0.6, c), b2 = this.proj(2.4, 0, i * 0.6, c);
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.stroke();
+    }
+    this.box(g, c, [-1.3, 0, -1.3], [1.3, 0.22, 1.3], [58, 58, 72]);
+    this.box(g, c, [-0.28, 0.22, 0.55], [0.28, 2.75, 1.05], [70, 70, 86]);
+    var C = [0, 1.45 + (r.p.L0 - 0.5) * 0.9, -0.75];
+    this.box(g, c, [-0.12, C[1] - 0.1, -0.45], [0.12, C[1] + 0.1, 0.6], [96, 96, 116]);
+    var rr = (r.p.R1 - 0.5) * 0.9, qq = (r.p.R2 - 0.5) * 0.9;
+    var tip = [C[0] - Math.sin(rr) * 0.6, C[1] + Math.cos(rr) * Math.cos(qq) * 0.6, C[2] + Math.cos(rr) * Math.sin(qq) * 0.6];
+    this._trail = (this._trail || []).concat([tip]).slice(-46);
+    this._trail.forEach(function (P, j, arr) {
+      if (!j) return; var a = self.proj(P[0], P[1], P[2], c), b = self.proj(arr[j - 1][0], arr[j - 1][1], arr[j - 1][2], c);
+      g.strokeStyle = 'rgba(201,192,255,' + (j / arr.length * 0.8) + ')'; g.lineWidth = 2 + j / arr.length * 6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    });
+    g.lineWidth = 1;
+    this.receiver(g, c, r.p);
+    var on = function (a) { return r.k === a || r.k === 'ALL' || r.k === 'AUTO'; };
+    var cols = { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020' };
+    ['L0', 'R0', 'R1', 'R2'].forEach(function (k, j) { self.arrow(g, W - 300 + (j % 2) * 150, 130 + Math.floor(j / 2) * 230, k, on(k), cols[k]); });
+    if (r.k === 'AUTO') { g.fillStyle = '#3DDC84'; g.font = '700 28px Inter, sans-serif'; g.textAlign = 'left'; g.fillText('● AUTO', 40, 60); }
+  }
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var r = self.sim((now - t0) / 1000);
+      if (r.i !== last) { last = r.i; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, (now - t0) / 1000);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+</script>
+</body>
+</html>

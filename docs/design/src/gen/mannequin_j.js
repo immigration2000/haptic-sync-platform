@@ -1,0 +1,238 @@
+function makeMannequin(cv, S, opt) {
+  var gl = cv.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true });
+  if (!gl) return null;
+  // ── 벡터 ──
+  function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function mul(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function norm(a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return mul(a, 1 / l); }
+  function mix(a, b, t) { return add(a, mul(sub(b, a), t)); }
+  function hex(h) { return [1, 3, 5].map(function (i) { return Math.pow(parseInt(h.substr(i, 2), 16) / 255, 2.2); }); }
+  // ── 셰이더 ──
+  var VS = '#version 300 es\nin vec3 p;in vec3 n;uniform mat4 VP,M;out vec3 W,N,L;void main(){vec4 w=M*vec4(p,1.);W=w.xyz;N=mat3(M)*n;L=p;gl_Position=VP*w;}';
+  var FS = '#version 300 es\nprecision highp float;in vec3 W,N,L;out vec4 o;uniform vec3 E,C,A,KL,SD;uniform int K;uniform float T;' +
+    'vec3 env(vec3 r){float s1=smoothstep(.62,.78,dot(r,KL));float s2=smoothstep(.80,.90,dot(r,normalize(SD+vec3(0.,.15,0.))));float s3=smoothstep(.86,.93,dot(r,normalize(-SD+vec3(0.,.5,0.))));' +
+    'return vec3(.015,.014,.022)+smoothstep(-.1,1.,r.y)*vec3(.09,.09,.13)+s1*vec3(1.5,1.4,1.3)+s2*vec3(.75,.65,1.1)+s3*vec3(.5,.5,.6);}' +
+    'void main(){if(K==0){float d=length(L.xz);float a=smoothstep(.62,.0,d);vec3 c=pow(A,vec3(1./2.2))*a*a*.30;o=vec4(c,.30*a);return;}' +
+    'vec3 v=normalize(E-W);vec3 n=normalize(N);if(K==5)n=normalize(cross(dFdx(W),dFdy(W)));if(dot(n,v)<0.)n=-n;' +
+    'float nv=max(dot(n,v),0.);float f=pow(1.-nv,3.);float w=.5+.5*dot(n,KL);w*=w;float sky=.5+.5*n.y;vec3 hv=normalize(KL+v);vec3 c;' +
+    'if(K==1){float back=pow(1.-nv,2.)*smoothstep(-.1,.8,dot(n,SD));c=C*(w*1.05+sky*.16+.05)+vec3(.10)*pow(max(dot(n,hv),0.),22.)+back*vec3(.45,.36,.75);}' +
+    'else if(K==2){float q=L.x*95.+L.z*60.+sin(L.y*14.+L.x*30.)*2.2;float gr=.5+.5*sin(q);gr=gr*.6+.4*(.5+.5*sin(q*3.1+L.y*5.));vec3 b=C*mix(.70,1.12,gr);c=b*(w*1.1+sky*.18+.06)+vec3(.10,.08,.05)*pow(max(dot(n,hv),0.),30.)+f*vec3(.22,.14,.08);}' +
+    'else if(K==3){vec3 r=reflect(-v,n);c=C*(w*.8+.10)+env(r)*mix(.34,1.,f)+f*vec3(.10,.08,.07);}' +
+    'else if(K==8){vec3 r=reflect(-v,n);c=C*(w*.35+.08)+env(r)*C*1.5+f*C*.3;}' +
+    'else if(K==4){float e=pow(1.-nv,1.7);float sc=.86+.14*sin(W.y*420.-T*6.);vec3 g=mix(C,A,smoothstep(.2,1.2,W.y));vec3 k=pow(g,vec3(1./2.2))*(.22+1.5*e)*sc;o=vec4(k,.30+.45*e);return;}' +
+    'else if(K==5){vec3 b=mix(C,A,clamp(W.y*.8-.05,0.,1.));c=b*(w*1.15+sky*.2+.07);}' +
+    'else if(K==6){float e=pow(1.-nv,2.4);float l=smoothstep(-.25,.75,dot(n,SD)),q=smoothstep(-.25,.75,dot(n,-SD));c=vec3(.006,.005,.010)+w*vec3(.012,.010,.02)+e*l*C*2.6+e*q*A*2.6;}' +
+    'else{o=vec4(pow(A,vec3(1./2.2)),1.);return;}' +
+    'c=c/(1.+.18*c);o=vec4(pow(c,vec3(1./2.2)),1.);}';
+  function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+  var pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
+  gl.bindAttribLocation(pr, 0, 'p'); gl.bindAttribLocation(pr, 1, 'n'); gl.linkProgram(pr); gl.useProgram(pr);
+  var U = {}; ['VP', 'M', 'E', 'C', 'A', 'KL', 'SD', 'K', 'T'].forEach(function (k) { U[k] = gl.getUniformLocation(pr, k); });
+  // ── 면 만들기: 단면(고리)을 이어 붙인다. 고리 = [높이, 반폭, 반두께, 앞뒤 밀림] ──
+  var NS = S.ns || 44;
+  function resample(R, n) {
+    var out = [], cr = function (a, b, c, d, t) { return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); };
+    for (var i = 0; i < n; i++) {
+      var x = i / (n - 1) * (R.length - 1), k = Math.min(R.length - 2, Math.floor(x)), t = x - k;
+      var P = [R[Math.max(0, k - 1)], R[k], R[k + 1], R[Math.min(R.length - 1, k + 2)]];
+      out.push([0, 1, 2, 3].map(function (j) { var q = P.map(function (r) { return r[j] == null ? (j === 2 ? r[1] : 0) : r[j]; }); var val = cr(q[0], q[1], q[2], q[3], t); return (j === 1 || j === 2) ? Math.max(0.002, val) : val; }));
+    }
+    return out;
+  }
+  function grid(nr) { var ix = []; for (var i = 0; i < nr - 1; i++) for (var j = 0; j < NS; j++) { var a = i * NS + j, b = i * NS + (j + 1) % NS; ix.push(a, a + NS, b, b, a + NS, b + NS); } return ix; }
+  function verts(pts, nr) {
+    var d = new Float32Array(pts.length * 6);
+    for (var i = 0; i < nr; i++) for (var j = 0; j < NS; j++) {
+      var k = i * NS + j, up = pts[Math.min(nr - 1, i + 1) * NS + j], dn = pts[Math.max(0, i - 1) * NS + j];
+      var n = norm(cross(sub(up, dn), sub(pts[i * NS + (j + 1) % NS], pts[i * NS + (j + NS - 1) % NS])));
+      d.set(pts[k], k * 6); d.set(n, k * 6 + 3);
+    }
+    return d;
+  }
+  function mesh(pts, nr, dyn) {
+    var va = gl.createVertexArray(), vb = gl.createBuffer(), ib = gl.createBuffer(), ix = grid(nr);
+    gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, verts(pts, nr), dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+    return { va: va, vb: vb, n: ix.length, nr: nr, pts: pts };
+  }
+  function bust(x, y) { var dy = y - 0.302, sy = dy > 0 ? 0.072 : 0.042, g = function (c) { var q = (x - c) / 0.05; return Math.exp(-q * q - dy * dy / (sy * sy)); }; return 0.05 * (g(0.064) + g(-0.064)); }
+  function ringPts(r, F) { var o = []; for (var j = 0; j < NS; j++) { var a = j / NS * 6.28318; o.push(F([r[1] * Math.cos(a), r[0], (r[3] || 0) + r[2] * Math.sin(a) + (r[4] != null && Math.sin(a) > 0 ? Math.min(1, Math.sin(a) * 1.6) * bust(r[1] * Math.cos(a), r[4]) : 0)])); } return o; }
+  function loft(R, n, by) { n = S.nr ? Math.min(S.nr, n) : n; var q = [], rs = resample(R, n); rs.forEach(function (r) { if (by != null) r[4] = r[0] + by; q = q.concat(ringPts(r, function (v) { return v; })); }); return mesh(q, n); }
+  function ball(r) { var R = []; for (var i = 0; i <= 10; i++) { var a = i / 10 * Math.PI; R.push([-r * Math.cos(a), Math.max(0.002, r * Math.sin(a))]); } return loft(R, 20); }
+  function disc(r, h) { return loft([[-h, 0.004], [-h, r * 0.9], [-h * 0.7, r * 0.985], [0, r], [h * 0.7, r * 0.985], [h, r * 0.9], [h, 0.004]], 34); }
+  function bone(L, r0, r1, g) { return loft([[g, r0 * 0.25], [g + 0.008, r0 * 0.7], [g + 0.03, r0], [L * 0.4, r0 * 1.04], [L - g - 0.03, r1], [L - g - 0.008, r1 * 0.7], [L - g, r1 * 0.25]], 26); }
+  function torus(R, r) { var n = 5, save = NS, q = [], rs = []; for (var i = 0; i <= 12; i++) { var a = i / 12 * 6.28318; rs.push([r * Math.sin(a), R + r * Math.cos(a), R + r * Math.cos(a)]); } var old = NS; NS = 48; rs.forEach(function (x) { q = q.concat(ringPts(x, function (v) { return v; })); }); var m = mesh(q, 13); NS = old; return m; }
+
+  // ── 몸 치수 (성인 여성 1.65 m, 인체 측정 평균 비율) ──
+  var LEN = { thigh: 0.40, shin: 0.39, upper: 0.29, fore: 0.238 };
+  var TORSO = [[-0.095, 0.03, 0.03], [-0.085, 0.11, 0.085], [-0.05, 0.158, 0.114, -0.018], [-0.005, 0.175, 0.124, -0.024], [0.045, 0.167, 0.117, -0.02], [0.095, 0.14, 0.097, -0.008], [0.145, 0.114, 0.08, 0.002], [0.185, 0.105, 0.073, 0.006], [0.225, 0.109, 0.077, 0.006], [0.27, 0.121, 0.084, 0.005], [0.315, 0.132, 0.087, 0.001], [0.36, 0.142, 0.083, -0.004], [0.4, 0.149, 0.074, -0.01], [0.43, 0.143, 0.062, -0.014], [0.455, 0.108, 0.052, -0.014], [0.478, 0.062, 0.046, -0.012], [0.505, 0.044, 0.042, -0.006], [0.55, 0.039, 0.04, 0.004], [0.595, 0.038, 0.039, 0.011], [0.62, 0.036, 0.036, 0.014]];
+  var TN = S.nr ? 17 : 64, TR = resample(TORSO, TN);
+  var G = {
+    head: loft([[-0.05, 0.010, 0.010, 0.050], [-0.043, 0.028, 0.030, 0.047], [-0.02, 0.046, 0.058, 0.032], [0.02, 0.060, 0.080, 0.016], [0.07, 0.069, 0.090, 0.007], [0.112, 0.073, 0.095, 0.001], [0.15, 0.069, 0.089, -0.002], [0.18, 0.052, 0.067, -0.004], [0.198, 0.026, 0.034, -0.004], [0.203, 0.004]], 34),
+    hair: loft([[0.0, 0.006, 0.004, -0.075], [0.008, 0.034, 0.016, -0.072], [0.035, 0.064, 0.042, -0.058], [0.075, 0.078, 0.062, -0.040], [0.115, 0.081, 0.079, -0.025], [0.15, 0.077, 0.087, -0.011], [0.182, 0.060, 0.074, -0.006], [0.204, 0.033, 0.042, -0.006], [0.212, 0.004]], 34),
+    floor: disc(0.62, 0.002), seat: loft([[-0.1, 0.05], [-0.05, 0.052], [-0.034, 0.1], [-0.02, 0.134], [-0.004, 0.142], [0.01, 0.128], [0.019, 0.095], [0.023, 0.05], [0.024, 0.004]], 34), plate: disc(0.195, 0.013), ring: torus(0.196, 0.0085), stem: loft([[0, 0.026], [0.5, 0.022], [1, 0.03]], 8), foot: disc(0.24, 0.012),
+    footB: loft([[0, 0.011, 0.013, 0.03], [0.012, 0.026, 0.028, 0.036], [0.045, 0.031, 0.040, 0.048], [0.085, 0.031, 0.043, 0.052], [0.13, 0.037, 0.028, 0.034], [0.175, 0.041, 0.019, 0.023], [0.215, 0.034, 0.014, 0.018], [0.235, 0.017, 0.009, 0.014], [0.241, 0.004, 0.004, 0.013]], 28),
+    hand: loft([[-0.01, 0.013, 0.012], [0.015, 0.02, 0.015], [0.052, 0.032, 0.015], [0.085, 0.033, 0.013], [0.125, 0.026, 0.010], [0.158, 0.015, 0.007], [0.17, 0.003, 0.003]], 22),
+    thumb: loft([[0, 0.006], [0.012, 0.010], [0.04, 0.009], [0.06, 0.006], [0.066, 0.002]], 12), b: ball(1)
+  };
+  if (S.seg) {
+    G.thigh = loft([[0.04, 0.02], [0.048, 0.056], [0.075, 0.076], [0.14, 0.078], [0.22, 0.066], [0.3, 0.052], [0.345, 0.045], [0.356, 0.034], [0.36, 0.012]], 28); G.shin = loft([[0.036, 0.012], [0.044, 0.032], [0.07, 0.042, 0.043, -0.003], [0.125, 0.046, 0.05, -0.011], [0.2, 0.038, 0.041, -0.007], [0.28, 0.028, 0.03], [0.345, 0.026], [0.356, 0.02], [0.36, 0.008]], 28); G.upper = bone(LEN.upper, 0.036, 0.029, 0.032); G.fore = bone(LEN.fore, 0.032, 0.02, 0.028);
+    G.pelvis = loft([[-0.09, 0.02], [-0.08, 0.1, 0.078], [-0.04, 0.152, 0.108, -0.012], [0.005, 0.163, 0.113, -0.016], [0.05, 0.142, 0.096, -0.01], [0.078, 0.1, 0.068, -0.004], [0.09, 0.05, 0.04], [0.094, 0.008]], 32);
+    G.chest = loft([[0, 0.02], [0.01, 0.074, 0.054, 0.004], [0.05, 0.101, 0.073, 0.006], [0.1, 0.117, 0.082, 0.005], [0.15, 0.13, 0.085, 0.001], [0.2, 0.142, 0.079, -0.006], [0.24, 0.142, 0.066, -0.012], [0.272, 0.112, 0.054, -0.014], [0.292, 0.06, 0.04, -0.012], [0.299, 0.006]], 48, 0.165);
+    G.neck = loft([[0, 0.034], [0.05, 0.031], [0.11, 0.033]], 10);
+  } else {
+    G.thigh = loft([[-0.085, 0.015], [-0.075, 0.048], [-0.04, 0.078], [0, 0.088], [0.06, 0.09], [0.14, 0.081], [0.22, 0.067], [0.3, 0.054], [0.36, 0.048], [0.4, 0.044], [0.428, 0.03], [0.438, 0.004]], 38);
+    G.shin = loft([[-0.044, 0.006], [-0.033, 0.03], [0, 0.045], [0.045, 0.044, 0.045, -0.004], [0.1, 0.046, 0.051, -0.012], [0.155, 0.043, 0.047, -0.012], [0.23, 0.033, 0.036, -0.005], [0.31, 0.027, 0.029], [0.37, 0.026, 0.028], [0.402, 0.022], [0.414, 0.004]], 34);
+    G.upper = loft([[-0.046, 0.006], [-0.036, 0.028], [-0.01, 0.042], [0.03, 0.043], [0.09, 0.039], [0.16, 0.035], [0.23, 0.030], [0.28, 0.029], [0.305, 0.022], [0.317, 0.004]], 30);
+    G.fore = loft([[-0.03, 0.005], [-0.02, 0.021], [0, 0.030], [0.045, 0.034, 0.033], [0.1, 0.030, 0.029], [0.165, 0.024, 0.022], [0.22, 0.019, 0.016], [0.248, 0.017, 0.015], [0.262, 0.004]], 28);
+  }
+  var torsoMesh = S.seg ? null : mesh(new Array(TN * NS).fill([0, 0, 0]), TN, true);
+
+  // ── 자세 ──
+  var PH = [['L0', 1.3], ['R0', 0.5], ['R1', 0], ['R2', 1.4], ['ALL', 0.7], ['AUTO', 0.7]], EL = { L0: 0.12, R0: 0.82, R1: 0.3, R2: 0.12, ALL: 0.26, AUTO: 0.26 };
+  function sim(t) {
+    var D = 4.5, i = Math.floor(t / D) % 6, u = t % D;
+    if (opt && opt.force && opt.force() != null) { i = opt.force(); u = t % 1000; }
+    var k = PH[i][0], e = Math.min(1, u / 0.5); if (!(opt && opt.force && opt.force() != null)) e = Math.min(e, (D - u) / 0.5);
+    var m = k === 'ALL' || k === 'AUTO', s = Math.sin;
+    return { k: k, i: i, L0: (k === 'L0' || m) ? e * s(u * 3.6) : 0, R0: (k === 'R0' || m) ? e * s(u * (m ? 1.9 : 2.4)) : 0, R1: (k === 'R1' || m) ? e * s(u * (m ? 1.5 : 2.4)) : 0, R2: (k === 'R2' || m) ? e * s(u * (m ? 2.2 : 2.6)) : 0 };
+  }
+  function rot(p, k) {
+    var a = 0.55 * p.R0 * k, b = 0.3 * p.R1 * k, c = 0.3 * p.R2 * k, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c);
+    return function (v) { var y = v[1] * cc - v[2] * sc, z = v[1] * sc + v[2] * cc, x = v[0] * cb + y * sb, y2 = -v[0] * sb + y * cb; return [x * ca + z * sa, y2, -x * sa + z * ca]; };
+  }
+  // 뼈 길이는 고정, 관절 각도만 바뀐다
+  function ik(A, B, l1, l2, hint) { var d = sub(B, A), L = Math.min(Math.hypot(d[0], d[1], d[2]), l1 + l2 - 0.002), u = norm(d), a = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), q = norm(sub(hint, mul(u, dot(hint, u)))); return { k: add(add(A, mul(u, a)), mul(q, h)), e: add(A, mul(u, L)) }; }
+  function frame(O, Y, Zh) { Y = norm(Y); var Z = norm(sub(Zh, mul(Y, dot(Zh, Y)))), X = cross(Y, Z); return [X[0], X[1], X[2], 0, Y[0], Y[1], Y[2], 0, Z[0], Z[1], Z[2], 0, O[0], O[1], O[2], 1]; }
+  function rframe(O, R, s) { s = s || [1, 1, 1]; var X = mul(R([1, 0, 0]), s[0]), Y = mul(R([0, 1, 0]), s[1]), Z = mul(R([0, 0, 1]), s[2]); return [X[0], X[1], X[2], 0, Y[0], Y[1], Y[2], 0, Z[0], Z[1], Z[2], 0, O[0], O[1], O[2], 1]; }
+  var I = function (v) { return v; };
+  var SPREAD = 60 * Math.PI / 180, SX = Math.sin(SPREAD / 2), SZ = Math.cos(SPREAD / 2); // 두 허벅지 사이 각도
+  function smooth(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
+
+  // ── 좌석 6종: 축마다 움직이는 부품이 다르게 보이도록 ──
+  function solid(R) { var q = []; R.forEach(function (r) { q = q.concat(ringPts([r[0], r[1], r[1]], I)); }); return mesh(q, R.length); }
+  function arc(Rd, r, a0, a1, n) { var q = []; for (var i = 0; i < n; i++) { var a = a0 + (a1 - a0) * i / (n - 1), c = Math.cos(a), s = Math.sin(a); for (var j = 0; j < NS; j++) { var f = j / NS * 6.28318, w = Rd + r * Math.cos(f); q.push([w * c, r * Math.sin(f), w * s]); } } return mesh(q, n); }
+  function tile(w, h) { var q = [], sg = function (x) { return (x < 0 ? -1 : 1) * Math.pow(Math.abs(x), 0.42); }; [[-h, 0.004], [-h, 0.97], [-h * 0.5, 1], [h * 0.5, 1], [h, 0.97], [h, 0.004]].forEach(function (r) { for (var j = 0; j < NS; j++) { var a = j / NS * 6.28318; q.push([w * r[1] * sg(Math.cos(a)), r[0], w * r[1] * sg(Math.sin(a))]); } }); return mesh(q, 6); }
+  function rodM(A, Bp, r) { var d = sub(Bp, A), l = Math.hypot(d[0], d[1], d[2]), F = frame(A, d, Math.abs(d[2]) > l * 0.9 ? [0, 1, 0] : [0, 0, 1]); for (var i = 0; i < 3; i++) { F[i] *= r; F[4 + i] *= l; F[8 + i] *= r; } return F; }
+  var HP = Math.PI / 2, RAD = Math.PI / 180;
+  G.rod = solid([[0, 0.004], [0.001, 0.95], [0.012, 1], [0.988, 1], [0.999, 0.95], [1, 0.004]]);
+  if (S.seatType === 'saddle') {
+    var SD = [[-0.185, 0.01, 0.006, 0.016], [-0.17, 0.085, 0.022, 0.014], [-0.12, 0.14, 0.03, 0.008], [-0.05, 0.15, 0.033, 0.002], [0.01, 0.132, 0.032, 0], [0.06, 0.102, 0.029, -0.004], [0.105, 0.086, 0.024, -0.006], [0.138, 0.07, 0.018, -0.008], [0.154, 0.04, 0.01, -0.01], [0.158, 0.004, 0.003, -0.01]];
+    G.saddle = loft(SD, 40); G.trim = loft(SD.map(function (r) { return [r[0] * 1.02, r[1] * 1.035, 0.0055, r[3] - 0.016]; }), 40);
+    G.under = loft(SD.map(function (r) { return [r[0] * 0.95, r[1] * 0.9, r[2] * 0.7, r[3] - 0.03]; }), 34);
+  }
+  if (S.seatType === 'instrument') { G.rollArc = arc(0.205, 0.011, HP - 46 * RAD, HP + 46 * RAD, 30); G.pitchArc = arc(0.186, 0.011, HP - 50 * RAD, HP + 50 * RAD, 30); G.dial = disc(0.14, 0.011); G.dial2 = disc(0.34, 0.008); G.dialRing = torus(0.342, 0.008); }
+  if (S.seatType === 'gimbal') { G.rOut = torus(0.205, 0.0115); G.rIn = torus(0.165, 0.0115); G.turn = disc(0.125, 0.014); G.turnRing = torus(0.128, 0.009); }
+  if (S.seatType === 'hexapod') { G.top = disc(0.15, 0.014); G.topRing = torus(0.152, 0.008); G.base6 = disc(0.265, 0.014); }
+  if (S.seatType === 'tower') { G.tile = tile(0.15, 0.011); G.tileE = tile(0.154, 0.004); }
+  if (S.seatType === 'globe') { G.globe = ball(0.125); G.line = torus(0.1255, 0.0042); G.cup = torus(0.122, 0.014); G.cupIn = disc(0.1, 0.02); }
+  function seatOf(p, O, B) {
+    var D = [], ty = S.seatType, st = S.seat, cu = { K: 1, C: hex(S.cu || '#7A2E3E') }, me = { K: 8, C: hex(S.me || '#C9CBD6') };
+    var on = function (k) { return p.k === k || p.k === 'ALL' || p.k === 'AUTO'; };
+    var put = function (m, M, c) { D.push([m, M, c || st, 1]); }, glow = function (m, M) { D.push([m, M, { K: 7, C: [1, 1, 1] }, 2]); };
+    var axis = function (m, M, k) { if (on(k)) D.push([m, M, { K: 7, C: [1, 1, 1] }, 3, AX[k]]); else D.push([m, M, { K: 3, C: mul(AX[k], 0.16) }, 1]); };
+    var rod = function (A, Q, r, c) { put(G.rod, rodM(A, Q, r), c); }, dot3 = function (P, r, c) { put(G.b, rframe(P, I, [r, r, r]), c); };
+    var Ra = rot({ R0: p.R0, R1: 0, R2: 0 }, 1), Rab = rot({ R0: p.R0, R1: p.R1, R2: 0 }, 1), loc = function (v) { return add(O, B(v)); };
+    var cols = function (C, X, Y, Z) { return [X[0], X[1], X[2], 0, Y[0], Y[1], Y[2], 0, Z[0], Z[1], Z[2], 0, C[0], C[1], C[2], 1]; };
+    var cushion = function () { put(G.seat, rframe(loc([0, -0.12, -0.03]), B), cu); };
+    var foot = function (z) { put(G.foot, rframe([0, 0.012, z], I)); };
+    var post = function (z, yTop) { rod([0, 0.02, z], [0, Math.min(0.13, yTop - 0.01), z], 0.05, st); axis(G.rod, rodM([0, 0.03, z], [0, yTop, z], 0.032), 'L0'); };
+    if (ty === 'saddle') {
+      var c1 = loc([0, -0.137, -0.008]), e = loc([0, -0.185, -0.03]);
+      put(G.under, frame(c1, B([0, 0, 1]), B([0, 1, 0]))); glow(G.trim, frame(c1, B([0, 0, 1]), B([0, 1, 0]))); put(G.saddle, frame(c1, B([0, 0, 1]), B([0, 1, 0])), cu);
+      rod(e, loc([0, -0.15, -0.03]), 0.06, st); dot3(e, 0.05, me); rod([0, 0.02, -0.03], [0, 0.15, -0.03], 0.055, st); rod([0, 0.1, -0.03], e, 0.03, me); foot(-0.03);
+    } else if (ty === 'instrument') {
+      var sy = O[1] - 0.232, C = [0, sy, 0]; cushion();
+      axis(G.rollArc, cols(O, Rab([1, 0, 0]), Rab([0, 0, 1]), Rab([0, -1, 0])), 'R1');
+      axis(G.pitchArc, cols(O, B([0, 0, 1]), B([-1, 0, 0]), B([0, -1, 0])), 'R2');
+      put(G.dial, rframe(C, I)); var Cf = [0, 0.012, 0]; put(G.dial2, rframe(Cf, I));
+      for (var i = 0; i < 24; i++) { var a = i * 15 * RAD, u = [Math.sin(a), 0, Math.cos(a)], lo = i % 6 === 0; rod(add(add(Cf, mul(u, lo ? 0.255 : 0.285)), [0, 0.008, 0]), add(add(Cf, mul(u, 0.325)), [0, 0.008, 0]), lo ? 0.006 : 0.0035, me); }
+      axis(G.dialRing, rframe(Cf, I), 'R0'); [1, -1].forEach(function (z) { var tip = add(Cf, Ra([0, 0.016, (z > 0 ? 0.33 : -0.14)])); axis(G.rod, rodM(add(Cf, [0, 0.016, 0]), tip, z > 0 ? 0.011 : 0.016), 'R0'); if (z > 0) axis(G.b, rframe(tip, I, [0.024, 0.016, 0.024]), 'R0'); });
+      post(0, sy); rod([0, 0.02, -0.255], [0, 0.43, -0.255], 0.008, me);
+      for (var q = 0; q < 5; q++) rod([-0.026, 0.183 + q * 0.05, -0.255], [0.026, 0.183 + q * 0.05, -0.255], 0.0045, me);
+      axis(G.rod, rodM([0, sy, -0.15], [0, sy, -0.27], 0.009), 'L0'); axis(G.b, rframe([0, sy, -0.255], I, [0.021, 0.021, 0.021]), 'L0');
+    } else if (ty === 'gimbal') {
+      var Cg = add(O, [0, -0.212, -0.03]), tb = add(Cg, [0, -0.1, 0]); cushion(); rod(Cg, loc([0, -0.17, -0.03]), 0.03, me);
+      axis(G.rOut, rframe(Cg, Rab), 'R1'); axis(G.rIn, rframe(Cg, B), 'R2'); var P = function (R, v) { return add(Cg, R(v)); };
+      rod(P(B, [-0.165, 0, 0]), P(B, [0.165, 0, 0]), 0.012, me); rod(P(Rab, [0.15, 0, 0]), P(Rab, [0.225, 0, 0]), 0.013, me); rod(P(Rab, [-0.15, 0, 0]), P(Rab, [-0.225, 0, 0]), 0.013, me);
+      [1, -1].forEach(function (z) { var top = P(Ra, [0, 0, 0.228 * z]), bot = add(tb, Ra([0, 0, 0.11 * z])); rod(bot, top, 0.012, me); rod(add(top, Ra([0, 0, 0.012 * z])), P(Ra, [0, 0, 0.19 * z]), 0.012, me); dot3(top, 0.018, me); });
+      put(G.turn, rframe(tb, Ra)); axis(G.turnRing, rframe(tb, Ra), 'R0'); rod([0, 0.02, -0.03], [0, 0.07, -0.03], 0.055, st); axis(G.rod, rodM([0, 0.03, -0.03], tb, 0.04), 'L0'); foot(-0.03);
+    } else if (ty === 'hexapod') {
+      var t0 = loc([0, -0.188, -0.03]), z0 = -0.03; cushion(); put(G.top, rframe(t0, B), me); glow(G.topRing, rframe(t0, B)); put(G.base6, rframe([0, 0.014, z0], I));
+      [[10, 50], [110, 70], [130, 170], [230, 190], [250, 290], [350, 310]].forEach(function (g) { var A = [0.225 * Math.sin(g[0] * RAD), 0.035, z0 + 0.225 * Math.cos(g[0] * RAD)], Q = loc([0.125 * Math.sin(g[1] * RAD), -0.2, -0.03 + 0.125 * Math.cos(g[1] * RAD)]), u = norm(sub(Q, A)); rod(A, add(A, mul(u, 0.135)), 0.021, st); glow(G.rod, rodM(add(A, mul(u, 0.13)), add(A, mul(u, 0.139)), 0.0225)); rod(add(A, mul(u, 0.1)), Q, 0.011, me); dot3(A, 0.024, me); dot3(Q, 0.017, me); });
+    } else if (ty === 'tower') {
+      cushion(); var top2 = loc([0, -0.19, -0.03]), c0 = [0, 0.03, -0.03];
+      for (var n = 0; n < 8; n++) { var f = n / 7, R2 = rot(p, f), k2 = 1.3 - 0.36 * f, Cn = mix(c0, top2, f), ax = AX[p.k] || [1, 1, 1]; put(G.tile, rframe(Cn, R2, [k2, 1, k2])); D.push([G.tileE, rframe(Cn, R2, [k2, 1, k2]), { K: 7, C: [1, 1, 1] }, 3, mul(ax, 0.12 + 0.88 * f)]); }
+      rod([0, 0.02, -0.03], top2, 0.035, me);
+    } else if (ty === 'globe') {
+      var Cb = add(O, [0, -0.258, -0.03]); cushion(); rod(Cb, loc([0, -0.17, -0.03]), 0.045, st); put(G.globe, rframe(Cb, B));
+      for (var m = 0; m < 4; m++) { var am = m * 45 * RAD, X = B([Math.cos(am), 0, Math.sin(am)]), Y = B([-Math.sin(am), 0, Math.cos(am)]), Z = cross(X, Y); glow(G.line, cols(Cb, X, Y, Z)); }
+      glow(G.line, rframe(Cb, B)); var cp = add(Cb, [0, -0.045, 0]); put(G.cup, rframe(cp, I), me); put(G.cupIn, rframe(add(Cb, [0, -0.085, 0]), I)); rod([0, 0.02, -0.03], add(Cb, [0, -0.1, 0]), 0.05, st); foot(-0.03);
+    }
+    return D;
+  }
+
+  function pose(p) {
+    var O = [0, 0.515 + 0.1 * p.L0, 0], kOf = function (y) { return 1 - 0.5 * smooth(0.03, 0.42, y) - 0.3 * smooth(0.5, 0.62, y); };
+    var spine = [], P = O.slice();
+    for (var y = 0; y <= 0.66; y += 0.01) { spine.push(P); P = add(P, rot(p, kOf(y))([0, 0.01, 0])); }
+    var at = function (y) { if (y <= 0) return add(O, rot(p, 1)([0, y, 0])); var i = Math.min(spine.length - 2, Math.floor(y / 0.01)); return mix(spine[i], spine[i + 1], y / 0.01 - i); };
+    var B = rot(p, 1), D = [], body = S.body, joint = S.joint || S.body, put = function (m, M, c) { D.push([m, M, c || body]); };
+    var bl = function (P, r, c) { put(G.b, rframe(P, I, [r, r, r]), c || joint); };
+    if (torsoMesh) {
+      var pts = []; TR.forEach(function (r) { var R = rot(p, kOf(r[0])), C = at(r[0]); pts = pts.concat(ringPts([0, r[1], r[2], r[3], r[0]], function (v) { return add(C, R(v)); })); });
+      gl.bindBuffer(gl.ARRAY_BUFFER, torsoMesh.vb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, verts(pts, TN)); put(torsoMesh, rframe([0, 0, 0], I));
+    } else {
+      put(G.pelvis, rframe(O, B)); put(G.b, rframe(at(0.128), rot(p, 0.8), [0.08, 0.075, 0.06]), joint);
+      put(G.chest, rframe(at(0.165), rot(p, 0.62))); put(G.neck, rframe(at(0.455), rot(p, 0.4)), joint);
+    }
+    var HR = rot(p, 0.22), HO = at(0.592); put(G.head, rframe(HO, HR));
+    var hc = S.hair || joint; put(G.hair, rframe(HO, HR), hc); put(G.b, rframe(add(HO, HR([0, 0.15, -0.118])), HR, [0.044, 0.04, 0.038]), hc);
+    [-1, 1].forEach(function (s) {
+      var hip = add(O, B([0.092 * s, -0.005, 0.015])), toe = [(0.092 + SX * 0.571) * s, 0, 0.015 + SZ * 0.571], lift = 0.5 * smooth(-0.6, 1, p.L0) + 0.22 * Math.max(0, -p.R2) + 0.22 * Math.max(0, -s * p.R1), fs = Math.sin(lift), fc = Math.cos(lift), fa = -0.186 * fc + 0.08 * fs, leg = ik(hip, [toe[0] + SX * s * fa, 0.186 * fs + 0.08 * fc, toe[2] + SZ * fa], LEN.thigh, LEN.shin, [SX * s, 0.75, SZ]), kn = leg.k, an = leg.e;
+      put(G.thigh, frame(hip, sub(kn, hip), [0, 1, 0.2])); put(G.shin, frame(kn, sub(an, kn), [0, 0.2, 1]));
+      put(G.footB, frame([toe[0] - SX * s * 0.241 * fc, 0.241 * fs, toe[2] - SZ * 0.241 * fc], [SX * s * fc, -fs, SZ * fc], [0, 1, 0]));
+      var sh = add(at(0.408), rot(p, kOf(0.408))([0.158 * s, 0, -0.012])), tgt = add(mix(hip, kn, 0.5), [0.012 * s, 0.1, 0]), arm = ik(sh, tgt, LEN.upper, LEN.fore, [0.55 * s, -0.1, -1]);
+      put(G.upper, frame(sh, sub(arm.k, sh), [0, 0, 1])); put(G.fore, frame(arm.k, sub(arm.e, arm.k), [0, 1, 0.3]));
+      var hd = norm(add(norm(sub(kn, hip)), [-0.12 * s, -0.16, 0])); put(G.hand, frame(arm.e, hd, [0, 1, 0]));
+      put(G.thumb, frame(add(arm.e, add(mul(hd, 0.03), [-0.026 * s, -0.004, 0])), add(hd, [-0.55 * s, -0.1, 0]), [0, 1, 0]));
+      if (S.seg) { bl(hip, 0.07); bl(kn, 0.043); bl(an, 0.028); bl(sh, 0.04); bl(arm.k, 0.029); bl(arm.e, 0.019); }
+    });
+    return D.concat(seatOf(p, O, B));
+  }
+  // ── 카메라 ──
+  var cam = null, lastT = 0, AX = { L0: hex('#8B7CFF'), R0: hex('#3DDC84'), R1: hex('#4AA3FF'), R2: hex('#FFB020'), ALL: hex('#C9C0FF'), AUTO: hex('#3DDC84') };
+  function vp(E, T) {
+    var z = norm(sub(E, T)), x = norm(cross([0, 1, 0], z)), y = cross(z, x), as = cv.width / cv.height, f = 1 / Math.tan(0.27), n = 0.1, r = 20;
+    var V = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, E), -dot(y, E), -dot(z, E), 1], Pm = [f / as, 0, 0, 0, 0, f, 0, 0, 0, 0, (r + n) / (n - r), -1, 0, 0, 2 * r * n / (n - r), 0], o = [];
+    for (var c = 0; c < 4; c++) for (var q = 0; q < 4; q++) { var v = 0; for (var k = 0; k < 4; k++) v += Pm[k * 4 + q] * V[c * 4 + k]; o.push(v); }
+    return o;
+  }
+  var body = { K: S.K, C: hex(S.C) }; S.body = body; if (S.hC) S.hair = { K: S.hK || S.K, C: hex(S.hC) }; if (S.jC) S.joint = { K: S.jK, C: hex(S.jC) }; S.seat = { K: S.sK || 1, C: hex(S.sC || '#2A2838') };
+  var accent = S.A ? hex(S.A) : [1, 1, 1];
+  gl.enable(gl.DEPTH_TEST);
+  function draw(t) {
+    var p = sim(t), az = PH[p.i][1] + (p.i > 3 ? Math.sin(t * 0.4) * 0.3 : 0), el = EL[p.k];
+    if (!cam) cam = [az, el]; var dt = Math.max(0, Math.min(0.5, t - lastT)), q = 1 - Math.exp(-dt * 4); lastT = t; cam[0] += (az - cam[0]) * q; cam[1] += (el - cam[1]) * q;
+    var T = [0, 0.64, 0.12], d = 3.12, E = [T[0] + Math.sin(cam[0]) * Math.cos(cam[1]) * d, T[1] + Math.sin(cam[1]) * d, T[2] + Math.cos(cam[0]) * Math.cos(cam[1]) * d];
+    var sd = [Math.cos(cam[0]), 0, -Math.sin(cam[0])], fw = [Math.sin(cam[0]), 0, Math.cos(cam[0])];
+    gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniformMatrix4fv(U.VP, false, vp(E, T)); gl.uniform3fv(U.E, E); gl.uniform1f(U.T, t);
+    gl.uniform3fv(U.KL, norm(add(add(mul(sd, -0.65), mul(fw, 0.75)), [0, 0.95, 0]))); gl.uniform3fv(U.SD, norm(add(sd, mul(fw, -0.25))));
+    var one = function (m, M, c, A) { gl.bindVertexArray(m.va); gl.uniformMatrix4fv(U.M, false, M); gl.uniform3fv(U.C, c.C); gl.uniform3fv(U.A, A); gl.uniform1i(U.K, c.K); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); };
+    var D = pose(p), ax = AX[p.k];
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); one(G.floor, rframe([0, 0, 0.1], I), { K: 0, C: [0, 0, 0] }, ax); gl.depthMask(true); gl.disable(gl.BLEND);
+    D.forEach(function (o) { if (o[3]) one(o[0], o[1], o[2], o[3] === 3 ? o[4] : o[3] === 2 ? ax : accent); });
+    var L = D.filter(function (o) { return !o[3]; }), all = function () { L.forEach(function (o) { one(o[0], o[1], o[2], accent); }); };
+    if (S.K === 4) { gl.colorMask(false, false, false, false); all(); gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); all(); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS); }
+    else all();
+    return p;
+  }
+  return { draw: draw, sim: sim, ik: ik, pose: pose };
+}
