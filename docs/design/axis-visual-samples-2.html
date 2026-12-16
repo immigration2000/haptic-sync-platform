@@ -1,0 +1,737 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>시연 시나리오 화면 시안 2 — 비주얼라이저·아이콘·악보</title><style>
+body{margin:0;background:#0B0B10;color:#F2F2F5;font-family:Inter,'Noto Sans KR',system-ui,sans-serif;padding:24px}
+h1{font-size:22px;margin:0 0 6px} .lead{color:#9A9AAB;font-size:14px;margin:0 0 20px}
+.row{font-size:18px;margin:28px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:#111118;border:1px solid #23232F;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2{margin:0;font-size:16px} .card header span{font-size:12px;color:#9A9AAB}
+canvas{width:100%;aspect-ratio:1216/640;border-radius:10px;background:#0B0B10;display:block}
+.card p{margin:0;font-size:14px;color:#D4D4E0;min-height:20px}
+</style></head><body>
+<h1>시연 시나리오 화면 시안 2 — 비주얼라이저 · 비유 아이콘 · 움직임 악보</h1>
+<p class="lead">모두 같은 순서로 반복합니다: L0 왕복 → R0 회전 → R1 좌우 → R2 앞뒤 → 4축 동시 → AUTO (장마다 5초). 축 색 — L0 보라 · R0 초록 · R1 파랑 · R2 주황.</p>
+<h3 class="row">D. 리듬 비주얼라이저 — 영상 대신 틀어 두는 화면</h3><div class="grid"><section class="card"><header><h2>D1 · 도형 리듬</h2><span>1단계</span></header><canvas id="cv-D1" width="1216" height="640" aria-label="D1 · 도형 리듬 애니메이션"></canvas><p id="cap-D1">L0 왕복 — 위아래로 움직입니다</p></section><section class="card"><header><h2>D2 · 빛기둥 + 은하</h2><span>2단계</span></header><canvas id="cv-D2" width="1216" height="640" aria-label="D2 · 빛기둥 + 은하 애니메이션"></canvas><p id="cap-D2">L0 왕복 — 위아래로 움직입니다</p></section><section class="card"><header><h2>D3 · 시네마틱 터널</h2><span>3단계</span></header><canvas id="cv-D3" width="1216" height="640" aria-label="D3 · 시네마틱 터널 애니메이션"></canvas><p id="cap-D3">L0 왕복 — 위아래로 움직입니다</p></section></div><h3 class="row">E. 생활 비유 아이콘 — 손님 설명용</h3><div class="grid"><section class="card"><header><h2>E1 · 아이콘 4칸</h2><span>1단계</span></header><canvas id="cv-E1" width="1216" height="640" aria-label="E1 · 아이콘 4칸 애니메이션"></canvas><p id="cap-E1">L0 왕복 — 위아래로 움직입니다</p></section><section class="card"><header><h2>E2 · 큰 아이콘 + 자막</h2><span>2단계</span></header><canvas id="cv-E2" width="1216" height="640" aria-label="E2 · 큰 아이콘 + 자막 애니메이션"></canvas><p id="cap-E2">L0 왕복 — 위아래로 움직입니다</p></section><section class="card"><header><h2>E3 · 아이콘 + 전환 카드</h2><span>3단계</span></header><canvas id="cv-E3" width="1216" height="640" aria-label="E3 · 아이콘 + 전환 카드 애니메이션"></canvas><p id="cap-E3">L0 왕복 — 위아래로 움직입니다</p></section></div><h3 class="row">F. 움직임 악보 — 앞으로 나올 움직임</h3><div class="grid"><section class="card"><header><h2>F1 · 한 줄 악보</h2><span>1단계</span></header><canvas id="cv-F1" width="1216" height="640" aria-label="F1 · 한 줄 악보 애니메이션"></canvas><p id="cap-F1">L0 왕복 — 위아래로 움직입니다</p></section><section class="card"><header><h2>F2 · 4줄 악보</h2><span>2단계</span></header><canvas id="cv-F2" width="1216" height="640" aria-label="F2 · 4줄 악보 애니메이션"></canvas><p id="cap-F2">L0 왕복 — 위아래로 움직입니다</p></section><section class="card"><header><h2>F3 · 박자 악보</h2><span>3단계</span></header><canvas id="cv-F3" width="1216" height="640" aria-label="F3 · 박자 악보 애니메이션"></canvas><p id="cap-F3">L0 왕복 — 위아래로 움직입니다</p></section></div><script>class DCLogic { constructor() { this.state = {}; this.props = {}; } setState(o) { Object.assign(this.state, o); if (this._onState) this._onState(); } }
+
+var V_D1 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, u: u, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  cols() { return { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020', AUTO: '#3DDC84', ALL: '#C9C0FF' }; }
+  on(r, a) { return r.k === a || r.k === 'ALL' || r.k === 'AUTO'; }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, H = cv.height, C = this.cols(), p = r.p;
+    g.fillStyle = '#0B0B10'; g.fillRect(0, 0, W, H);
+    var cx = W / 2, cy = H / 2;
+    g.save(); g.translate(cx, cy); g.rotate((p.R1 - 0.5) * 0.8);
+    g.strokeStyle = this.on(r, 'R1') ? C.R1 : '#2A2A36'; g.lineWidth = 4; g.beginPath(); g.moveTo(-W, 120); g.lineTo(W, 120); g.stroke();
+    g.restore();
+    var sq = 0.6 + (p.R2 - 0.5) * 0.9;
+    g.strokeStyle = this.on(r, 'R2') ? 'rgba(255,176,32,0.5)' : 'rgba(255,255,255,0.08)'; g.lineWidth = 2;
+    for (var i = 1; i <= 6; i++) { var y = cy + 120 + i * i * 6 * sq; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    var rad = 60 + p.L0 * 120;
+    g.fillStyle = this.on(r, 'L0') ? C.L0 : '#3A3A48'; g.beginPath(); g.arc(cx, cy, rad, 0, 6.2832); g.fill();
+    var a0 = (p.R0 - 0.5) * 6;
+    for (var j = 0; j < 8; j++) {
+      var a = a0 + j / 8 * 6.2832;
+      g.fillStyle = this.on(r, 'R0') ? C.R0 : '#3A3A48'; g.beginPath(); g.arc(cx + Math.cos(a) * 230, cy + Math.sin(a) * 230 * 0.5, 12, 0, 6.2832); g.fill();
+    }
+  }
+
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var t = (now - t0) / 1000, r = self.sim(t);
+      if (r.i !== last) { last = r.i; self._chg = t; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, t);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;
+var V_D2 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, u: u, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  cols() { return { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020', AUTO: '#3DDC84', ALL: '#C9C0FF' }; }
+  on(r, a) { return r.k === a || r.k === 'ALL' || r.k === 'AUTO'; }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, H = cv.height, C = this.cols(), p = r.p, self = this;
+    g.fillStyle = 'rgba(11,11,16,0.35)'; g.fillRect(0, 0, W, H);
+    var cx = W / 2, cy = H * 0.48;
+    if (!this._stars) { this._stars = []; for (var i = 0; i < 260; i++) this._stars.push({ a: Math.random() * 6.2832, r: 40 + Math.random() * 520, s: 1 + Math.random() * 2.5 }); }
+    var spin = (p.R0 - 0.5) * 3 + t * 0.15;
+    this._stars.forEach(function (o) {
+      var a = o.a + spin * (300 / o.r) * 0.3, x = cx + Math.cos(a) * o.r, y = cy + Math.sin(a) * o.r * 0.42;
+      g.fillStyle = self.on(r, 'R0') ? 'rgba(61,220,132,0.75)' : 'rgba(201,192,255,0.35)'; g.beginPath(); g.arc(x, y, o.s, 0, 6.2832); g.fill();
+    });
+    g.save(); g.translate(cx, H * 0.78); g.rotate((p.R1 - 0.5) * 0.7);
+    var wy = (p.R2 - 0.5) * 120;
+    g.strokeStyle = self.on(r, 'R1') || self.on(r, 'R2') ? C.R1 : 'rgba(74,163,255,0.25)'; g.lineWidth = 5; g.shadowColor = C.R1; g.shadowBlur = 16;
+    g.beginPath();
+    for (var x = -W; x <= W; x += 20) { var y = Math.sin(x / 90 + t * 2) * 16 + wy; x === -W ? g.moveTo(x, y) : g.lineTo(x, y); }
+    g.stroke(); g.restore();
+    var top = H * 0.9 - p.L0 * H * 0.7;
+    var gr = g.createLinearGradient(0, H, 0, top);
+    gr.addColorStop(0, 'rgba(139,124,255,0)'); gr.addColorStop(1, self.on(r, 'L0') ? 'rgba(139,124,255,0.95)' : 'rgba(139,124,255,0.3)');
+    g.fillStyle = gr; g.fillRect(cx - 34, top, 68, H - top);
+    g.save(); g.shadowColor = C.L0; g.shadowBlur = 40; g.fillStyle = '#E4DEFF'; g.beginPath(); g.arc(cx, top, 26, 0, 6.2832); g.fill(); g.restore();
+  }
+
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var t = (now - t0) / 1000, r = self.sim(t);
+      if (r.i !== last) { last = r.i; self._chg = t; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, t);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;
+var V_D3 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, u: u, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  cols() { return { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020', AUTO: '#3DDC84', ALL: '#C9C0FF' }; }
+  on(r, a) { return r.k === a || r.k === 'ALL' || r.k === 'AUTO'; }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, H = cv.height, C = this.cols(), p = r.p, self = this;
+    var hue = C[r.k] || C.L0;
+    g.fillStyle = 'rgba(6,6,10,0.3)'; g.fillRect(0, 0, W, H);
+    var cx = W / 2 + (p.R1 - 0.5) * 220, cy = H / 2 + (p.R2 - 0.5) * 160;
+    var prev = this._pl == null ? p.L0 : this._pl; this._pl = p.L0;
+    this._z = (this._z || 0) + 0.004 + Math.abs(p.L0 - prev) * 0.6;
+    for (var i = 14; i >= 1; i--) {
+      var z = (i - (this._z * 14) % 1) / 14, sc = 1 / (z + 0.08), rad = 26 * sc;
+      g.save(); g.translate(W / 2 + (cx - W / 2) * (1 - z), H / 2 + (cy - H / 2) * (1 - z)); g.rotate((p.R0 - 0.5) * 3 * (1 - z) + i * 0.3);
+      g.strokeStyle = hue; g.globalAlpha = Math.max(0, 1 - z) * 0.85; g.lineWidth = 2 + (1 - z) * 6;
+      g.beginPath(); for (var k = 0; k <= 6; k++) { var a = k / 6 * 6.2832; k ? g.lineTo(Math.cos(a) * rad, Math.sin(a) * rad * 0.62) : g.moveTo(Math.cos(a) * rad, Math.sin(a) * rad * 0.62); } g.stroke();
+      g.restore();
+    }
+    g.globalAlpha = 1;
+    for (var b = 0; b < 3; b++) {
+      g.strokeStyle = b === 0 ? C.R1 : b === 1 ? C.R2 : C.R0; g.globalAlpha = 0.35; g.lineWidth = 10;
+      g.beginPath();
+      for (var x = 0; x <= W; x += 24) { var y = H * 0.18 + b * 26 + Math.sin(x / 140 + t * (1.2 + b * 0.4) + p.R1 * 3) * 30 * (0.4 + p.R2); x ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    g.save(); g.shadowColor = hue; g.shadowBlur = 60; g.fillStyle = hue; g.beginPath(); g.arc(cx, cy, 20 + p.L0 * 46, 0, 6.2832); g.fill(); g.restore();
+    var since = t - (this._chg || 0);
+    if (since < 1.6) {
+      var ph = this.phases()[r.i], name = ph.k === 'ALL' ? '4축 동시' : ph.k === 'AUTO' ? 'AUTO' : ph.k;
+      g.globalAlpha = since < 0.3 ? since / 0.3 : Math.max(0, 1 - (since - 1) / 0.6);
+      g.fillStyle = '#FFFFFF'; g.font = '800 96px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(name, W / 2, H / 2 + 34);
+      g.globalAlpha = 1;
+    }
+    if (r.k === 'AUTO') { g.fillStyle = C.AUTO; g.font = '700 26px Inter, sans-serif'; g.textAlign = 'left'; g.fillText('● AUTO · 스크립트 없음', 36, 56); }
+    var vg = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.6)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  }
+
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var t = (now - t0) / 1000, r = self.sim(t);
+      if (r.i !== last) { last = r.i; self._chg = t; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, t);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;
+var V_E1 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, u: u, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  cols() { return { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020', AUTO: '#3DDC84', ALL: '#C9C0FF' }; }
+  on(r, a) { return r.k === a || r.k === 'ALL' || r.k === 'AUTO'; }
+  icon(g, k, x, y, s, on, t, val) {
+    var C = this.cols(), col = on ? C[k] : '#4A4A5C';
+    g.save(); g.translate(x, y); g.scale(s, s); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round';
+    var d = (val - 0.5);
+    if (k === 'L0') {
+      g.strokeRect(-46, -70, 92, 140);
+      var cy = -d * 80; g.fillRect(-30, cy - 24, 60, 48);
+      g.beginPath(); g.moveTo(66, -40); g.lineTo(66, 40); g.moveTo(56, -28); g.lineTo(66, -42); g.lineTo(76, -28); g.moveTo(56, 28); g.lineTo(66, 42); g.lineTo(76, 28); g.stroke();
+    } else if (k === 'R0') {
+      g.beginPath(); g.arc(0, 0, 54, 0, 6.2832); g.stroke();
+      g.save(); g.rotate(d * 3); g.fillRect(-60, -10, 120, 20); g.beginPath(); g.arc(0, 0, 18, 0, 6.2832); g.fill(); g.restore();
+      g.beginPath(); g.arc(0, 0, 76, -0.6, 0.6); g.stroke(); g.beginPath(); g.moveTo(66, 26); g.lineTo(62, 44); g.lineTo(78, 40); g.stroke();
+    } else if (k === 'R1') {
+      g.beginPath(); g.moveTo(-14, 60); g.lineTo(0, 30); g.lineTo(14, 60); g.closePath(); g.fill();
+      g.save(); g.translate(0, 30); g.rotate(d * 0.9); g.fillRect(-80, -8, 160, 14);
+      g.beginPath(); g.arc(-62, -24, 14, 0, 6.2832); g.arc(62, -24, 14, 0, 6.2832); g.fill(); g.restore();
+    } else {
+      g.save(); g.translate(0, 40); g.rotate(d * 0.9);
+      g.beginPath(); g.arc(0, -66, 34, 0, 6.2832); g.stroke(); g.beginPath(); g.moveTo(0, -32); g.lineTo(0, 0); g.stroke();
+      g.beginPath(); g.arc(14, -70, 4, 0, 6.2832); g.fill(); g.restore();
+      g.beginPath(); g.moveTo(-50, 50); g.lineTo(50, 50); g.stroke();
+    }
+    g.restore();
+  }
+  word(k) { return { L0: '오르내리기', R0: '돌리기', R1: '좌우 기울기', R2: '앞뒤 끄덕이기' }[k]; }
+  like(k) { return { L0: '엘리베이터처럼', R0: '문손잡이처럼', R1: '시소처럼', R2: '고개 끄덕이듯' }[k]; }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, H = cv.height, self = this, C = this.cols();
+    g.fillStyle = '#0B0B10'; g.fillRect(0, 0, W, H);
+    ['L0', 'R0', 'R1', 'R2'].forEach(function (k, j) {
+      var x = W / 8 + j * W / 4, on = self.on(r, k);
+      g.fillStyle = on ? '#1E1B30' : '#141419'; g.fillRect(x - 130, 40, 260, H - 80);
+      self.icon(g, k, x, H / 2 - 30, 1, on, t, r.p[k]);
+      g.fillStyle = on ? '#F2F2F5' : '#7A7A8C'; g.font = '700 26px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(self.word(k), x, H - 110);
+      g.font = '500 20px Inter, sans-serif'; g.fillStyle = on ? C[k] : '#5A5A6C'; g.fillText(k, x, H - 74);
+    });
+  }
+
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var t = (now - t0) / 1000, r = self.sim(t);
+      if (r.i !== last) { last = r.i; self._chg = t; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, t);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;
+var V_E2 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, u: u, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  cols() { return { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020', AUTO: '#3DDC84', ALL: '#C9C0FF' }; }
+  on(r, a) { return r.k === a || r.k === 'ALL' || r.k === 'AUTO'; }
+  icon(g, k, x, y, s, on, t, val) {
+    var C = this.cols(), col = on ? C[k] : '#4A4A5C';
+    g.save(); g.translate(x, y); g.scale(s, s); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round';
+    var d = (val - 0.5);
+    if (k === 'L0') {
+      g.strokeRect(-46, -70, 92, 140);
+      var cy = -d * 80; g.fillRect(-30, cy - 24, 60, 48);
+      g.beginPath(); g.moveTo(66, -40); g.lineTo(66, 40); g.moveTo(56, -28); g.lineTo(66, -42); g.lineTo(76, -28); g.moveTo(56, 28); g.lineTo(66, 42); g.lineTo(76, 28); g.stroke();
+    } else if (k === 'R0') {
+      g.beginPath(); g.arc(0, 0, 54, 0, 6.2832); g.stroke();
+      g.save(); g.rotate(d * 3); g.fillRect(-60, -10, 120, 20); g.beginPath(); g.arc(0, 0, 18, 0, 6.2832); g.fill(); g.restore();
+      g.beginPath(); g.arc(0, 0, 76, -0.6, 0.6); g.stroke(); g.beginPath(); g.moveTo(66, 26); g.lineTo(62, 44); g.lineTo(78, 40); g.stroke();
+    } else if (k === 'R1') {
+      g.beginPath(); g.moveTo(-14, 60); g.lineTo(0, 30); g.lineTo(14, 60); g.closePath(); g.fill();
+      g.save(); g.translate(0, 30); g.rotate(d * 0.9); g.fillRect(-80, -8, 160, 14);
+      g.beginPath(); g.arc(-62, -24, 14, 0, 6.2832); g.arc(62, -24, 14, 0, 6.2832); g.fill(); g.restore();
+    } else {
+      g.save(); g.translate(0, 40); g.rotate(d * 0.9);
+      g.beginPath(); g.arc(0, -66, 34, 0, 6.2832); g.stroke(); g.beginPath(); g.moveTo(0, -32); g.lineTo(0, 0); g.stroke();
+      g.beginPath(); g.arc(14, -70, 4, 0, 6.2832); g.fill(); g.restore();
+      g.beginPath(); g.moveTo(-50, 50); g.lineTo(50, 50); g.stroke();
+    }
+    g.restore();
+  }
+  word(k) { return { L0: '오르내리기', R0: '돌리기', R1: '좌우 기울기', R2: '앞뒤 끄덕이기' }[k]; }
+  like(k) { return { L0: '엘리베이터처럼', R0: '문손잡이처럼', R1: '시소처럼', R2: '고개 끄덕이듯' }[k]; }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, H = cv.height, self = this, C = this.cols();
+    g.fillStyle = '#0B0B10'; g.fillRect(0, 0, W, H);
+    var ks = ['L0', 'R0', 'R1', 'R2'], main = r.k === 'ALL' || r.k === 'AUTO' ? ks[Math.floor(t / 1.25) % 4] : r.k;
+    var gl = g.createRadialGradient(W * 0.3, H * 0.45, 10, W * 0.3, H * 0.45, 300);
+    gl.addColorStop(0, C[main] + '33'); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H);
+    self.icon(g, main, W * 0.3, H * 0.45, 2, true, t, r.p[main]);
+    g.textAlign = 'left'; g.fillStyle = '#9A9AAB'; g.font = '600 28px Inter, sans-serif'; g.fillText('지금', W * 0.56, H * 0.3);
+    g.fillStyle = '#FFFFFF'; g.font = '800 64px Inter, sans-serif'; g.fillText(r.k === 'ALL' ? '모두 함께' : r.k === 'AUTO' ? 'AUTO' : self.word(main), W * 0.56, H * 0.3 + 76);
+    g.fillStyle = C[main]; g.font = '600 30px Inter, sans-serif'; g.fillText(r.k === 'AUTO' ? '기기가 스스로' : r.k === 'ALL' ? '4가지 동작을 한꺼번에' : self.like(main), W * 0.56, H * 0.3 + 128);
+    ks.forEach(function (k, j) { self.icon(g, k, W * 0.6 + j * 120, H - 70, 0.45, self.on(r, k), t, r.p[k]); });
+  }
+
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var t = (now - t0) / 1000, r = self.sim(t);
+      if (r.i !== last) { last = r.i; self._chg = t; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, t);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;
+var V_E3 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, u: u, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  cols() { return { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020', AUTO: '#3DDC84', ALL: '#C9C0FF' }; }
+  on(r, a) { return r.k === a || r.k === 'ALL' || r.k === 'AUTO'; }
+  icon(g, k, x, y, s, on, t, val) {
+    var C = this.cols(), col = on ? C[k] : '#4A4A5C';
+    g.save(); g.translate(x, y); g.scale(s, s); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round';
+    var d = (val - 0.5);
+    if (k === 'L0') {
+      g.strokeRect(-46, -70, 92, 140);
+      var cy = -d * 80; g.fillRect(-30, cy - 24, 60, 48);
+      g.beginPath(); g.moveTo(66, -40); g.lineTo(66, 40); g.moveTo(56, -28); g.lineTo(66, -42); g.lineTo(76, -28); g.moveTo(56, 28); g.lineTo(66, 42); g.lineTo(76, 28); g.stroke();
+    } else if (k === 'R0') {
+      g.beginPath(); g.arc(0, 0, 54, 0, 6.2832); g.stroke();
+      g.save(); g.rotate(d * 3); g.fillRect(-60, -10, 120, 20); g.beginPath(); g.arc(0, 0, 18, 0, 6.2832); g.fill(); g.restore();
+      g.beginPath(); g.arc(0, 0, 76, -0.6, 0.6); g.stroke(); g.beginPath(); g.moveTo(66, 26); g.lineTo(62, 44); g.lineTo(78, 40); g.stroke();
+    } else if (k === 'R1') {
+      g.beginPath(); g.moveTo(-14, 60); g.lineTo(0, 30); g.lineTo(14, 60); g.closePath(); g.fill();
+      g.save(); g.translate(0, 30); g.rotate(d * 0.9); g.fillRect(-80, -8, 160, 14);
+      g.beginPath(); g.arc(-62, -24, 14, 0, 6.2832); g.arc(62, -24, 14, 0, 6.2832); g.fill(); g.restore();
+    } else {
+      g.save(); g.translate(0, 40); g.rotate(d * 0.9);
+      g.beginPath(); g.arc(0, -66, 34, 0, 6.2832); g.stroke(); g.beginPath(); g.moveTo(0, -32); g.lineTo(0, 0); g.stroke();
+      g.beginPath(); g.arc(14, -70, 4, 0, 6.2832); g.fill(); g.restore();
+      g.beginPath(); g.moveTo(-50, 50); g.lineTo(50, 50); g.stroke();
+    }
+    g.restore();
+  }
+  word(k) { return { L0: '오르내리기', R0: '돌리기', R1: '좌우 기울기', R2: '앞뒤 끄덕이기' }[k]; }
+  like(k) { return { L0: '엘리베이터처럼', R0: '문손잡이처럼', R1: '시소처럼', R2: '고개 끄덕이듯' }[k]; }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, H = cv.height, self = this, C = this.cols(), p = r.p;
+    g.fillStyle = '#0B0B10'; g.fillRect(0, 0, W, H);
+    var ks = ['L0', 'R0', 'R1', 'R2'], main = r.k === 'ALL' || r.k === 'AUTO' ? ks[Math.floor(t / 1.25) % 4] : r.k;
+    g.fillStyle = '#16151F'; g.fillRect(40, 40, W * 0.5 - 60, H - 120);
+    self.icon(g, main, W * 0.25, H * 0.42, 1.6, true, t, p[main]);
+    g.fillStyle = '#FFFFFF'; g.font = '800 40px Inter, sans-serif'; g.textAlign = 'center';
+    g.fillText(r.k === 'AUTO' ? 'AUTO · 기기가 스스로' : r.k === 'ALL' ? '4가지 모두 함께' : self.like(main) + ' ' + self.word(main), W * 0.25, H - 110);
+    var bx = W * 0.56, by = 70, bw = W * 0.4, bh = H - 190;
+    g.fillStyle = '#16151F'; g.fillRect(bx, by - 30, bw, bh + 40);
+    g.fillStyle = '#9A9AAB'; g.font = '600 22px Inter, sans-serif'; g.textAlign = 'left'; g.fillText('기기 움직임', bx + 20, by + 4);
+    ks.forEach(function (k, j) {
+      var y = by + 50 + j * (bh - 40) / 4, on = self.on(r, k);
+      g.fillStyle = on ? C[k] : '#5A5A6C'; g.font = '700 22px Inter, sans-serif'; g.fillText(k, bx + 20, y + 8);
+      g.fillStyle = '#26252F'; g.fillRect(bx + 80, y - 6, bw - 110, 12);
+      g.fillStyle = on ? C[k] : '#3A3A48'; g.beginPath(); g.arc(bx + 80 + (bw - 110) * p[k], y, 14, 0, 6.2832); g.fill();
+    });
+    var PH = this.phases();
+    PH.forEach(function (ph, j) { g.fillStyle = j < r.i ? '#5A5A6C' : j === r.i ? (C[ph.k] || '#C9C0FF') : '#26252F'; g.fillRect(40 + j * (W - 80) / 6, H - 46, (W - 80) / 6 - 8, 10); });
+    g.fillStyle = C[r.k] || '#C9C0FF'; g.fillRect(40 + r.i * (W - 80) / 6, H - 46, ((W - 80) / 6 - 8) * (r.u / 5), 10);
+    var since = t - (this._chg || 0);
+    if (since < 1.2) {
+      var a = since < 0.25 ? since / 0.25 : Math.max(0, 1 - (since - 0.8) / 0.4);
+      g.globalAlpha = a * 0.92; g.fillStyle = C[r.k] || '#C9C0FF'; g.fillRect(0, H / 2 - 70, W, 140);
+      g.globalAlpha = a; g.fillStyle = '#0B0B10'; g.font = '800 64px Inter, sans-serif'; g.textAlign = 'center';
+      g.fillText((r.i + 1) + '. ' + (r.k === 'ALL' ? '모두 함께' : r.k === 'AUTO' ? 'AUTO' : self.word(r.k)), W / 2, H / 2 + 22);
+      g.globalAlpha = 1;
+    }
+  }
+
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var t = (now - t0) / 1000, r = self.sim(t);
+      if (r.i !== last) { last = r.i; self._chg = t; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, t);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;
+var V_F1 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, u: u, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  cols() { return { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020', AUTO: '#3DDC84', ALL: '#C9C0FF' }; }
+  on(r, a) { return r.k === a || r.k === 'ALL' || r.k === 'AUTO'; }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, H = cv.height, C = this.cols(), self = this;
+    g.fillStyle = '#0B0B10'; g.fillRect(0, 0, W, H);
+    var px = W * 0.3, span = 4, top = 70, bot = H - 70;
+    g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 2;
+    for (var s = 0; s <= 8; s++) { var x = px + (s - (t % 1)) * (W - px) / span / 2; g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot); g.stroke(); }
+    g.strokeStyle = C.L0; g.lineWidth = 6; g.lineJoin = 'round'; g.beginPath();
+    for (var x2 = 0; x2 <= W; x2 += 6) { var tt = t + (x2 - px) / (W - px) * span, v = self.sim(Math.max(0, tt)).p.L0, y = bot - v * (bot - top); x2 ? g.lineTo(x2, y) : g.moveTo(x2, y); }
+    g.stroke();
+    g.fillStyle = 'rgba(11,11,16,0.6)'; g.fillRect(0, top - 10, px, bot - top + 20);
+    g.strokeStyle = '#FFFFFF'; g.lineWidth = 3; g.beginPath(); g.moveTo(px, top - 20); g.lineTo(px, bot + 20); g.stroke();
+    var yy = bot - r.p.L0 * (bot - top);
+    g.fillStyle = C.L0; g.beginPath(); g.arc(px, yy, 16, 0, 6.2832); g.fill();
+    g.fillStyle = '#9A9AAB'; g.font = '600 22px Inter, sans-serif'; g.textAlign = 'left'; g.fillText('지금', px - 70, top - 30); g.fillText('앞으로 나올 움직임 →', px + 30, top - 30);
+  }
+
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var t = (now - t0) / 1000, r = self.sim(t);
+      if (r.i !== last) { last = r.i; self._chg = t; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, t);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;
+var V_F2 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, u: u, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  cols() { return { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020', AUTO: '#3DDC84', ALL: '#C9C0FF' }; }
+  on(r, a) { return r.k === a || r.k === 'ALL' || r.k === 'AUTO'; }
+  speed(k, t) { var a = this.sim(t).p[k], b = this.sim(t + 0.05).p[k]; return Math.abs(b - a) / 0.05; }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, H = cv.height, C = this.cols(), self = this;
+    g.fillStyle = '#0B0B10'; g.fillRect(0, 0, W, H);
+    var px = W * 0.22, span = 4, ks = ['L0', 'R0', 'R1', 'R2'], lh = (H - 60) / 4;
+    ks.forEach(function (k, j) {
+      var y0 = 30 + j * lh;
+      g.fillStyle = j % 2 ? '#121219' : '#15151D'; g.fillRect(0, y0, W, lh);
+      g.strokeStyle = C[k]; g.lineWidth = 5; g.globalAlpha = 0.9; g.beginPath();
+      for (var x = px - 120; x <= W; x += 6) { var tt = Math.max(0, t + (x - px) / (W - px) * span), v = self.sim(tt).p[k], y = y0 + lh - 14 - v * (lh - 28); x === px - 120 ? g.moveTo(x, y) : g.lineTo(x, y); }
+      g.stroke(); g.globalAlpha = 1;
+      var on = self.on(r, k);
+      g.fillStyle = on ? C[k] : '#5A5A6C'; g.font = '700 22px Inter, sans-serif'; g.textAlign = 'left'; g.fillText(k, 14, y0 + 32);
+      var sp = self.speed(k, t + 1.5), lab = sp < 0.05 ? '' : sp > 1.6 ? '빠르게' : sp > 0.7 ? '보통' : '천천히';
+      if (lab) { g.fillStyle = '#F2F2F5'; g.font = '600 20px Inter, sans-serif'; g.textAlign = 'right'; g.fillText('곧 ' + lab, W - 16, y0 + 30); }
+      g.fillStyle = on ? C[k] : '#3A3A48'; g.beginPath(); g.arc(px, y0 + lh - 14 - r.p[k] * (lh - 28), 11, 0, 6.2832); g.fill();
+    });
+    g.strokeStyle = '#FFFFFF'; g.lineWidth = 3; g.beginPath(); g.moveTo(px, 20); g.lineTo(px, H - 20); g.stroke();
+  }
+
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var t = (now - t0) / 1000, r = self.sim(t);
+      if (r.i !== last) { last = r.i; self._chg = t; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, t);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;
+var V_F3 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, u: u, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  cols() { return { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020', AUTO: '#3DDC84', ALL: '#C9C0FF' }; }
+  on(r, a) { return r.k === a || r.k === 'ALL' || r.k === 'AUTO'; }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, H = cv.height, C = this.cols(), self = this, PH = this.phases();
+    g.fillStyle = '#0B0B10'; g.fillRect(0, 0, W, H);
+    var px = W * 0.25, span = 6, ks = ['L0', 'R0', 'R1', 'R2'], top = 92, lh = (H - top - 30) / 4;
+    var tx = function (tt) { return px + (tt - t) / span * (W - px); };
+    for (var c = Math.floor((t - 2) / 5); c <= Math.floor((t + span) / 5); c++) {
+      if (c < 0) continue;
+      var k = PH[c % PH.length].k, x0 = tx(c * 5), x1 = tx(c * 5 + 5);
+      g.fillStyle = C[k] || '#C9C0FF'; g.globalAlpha = 0.85; g.fillRect(x0 + 2, 30, x1 - x0 - 4, 34); g.globalAlpha = 1;
+      g.fillStyle = '#0B0B10'; g.font = '700 20px Inter, sans-serif'; g.textAlign = 'left';
+      g.fillText(k === 'ALL' ? '4축' : k, Math.max(x0 + 10, 8), 54);
+      if (k === 'AUTO') {
+        g.save(); g.beginPath(); g.rect(x0, top, x1 - x0, H - top - 30); g.clip();
+        g.strokeStyle = 'rgba(61,220,132,0.22)'; g.lineWidth = 6;
+        for (var hx = x0 - H; hx < x1; hx += 28) { g.beginPath(); g.moveTo(hx, H); g.lineTo(hx + H, top); g.stroke(); }
+        g.fillStyle = '#3DDC84'; g.font = '700 26px Inter, sans-serif'; g.fillText('기기 자율 (AUTO)', x0 + 20, top + 40); g.restore();
+      }
+    }
+    ks.forEach(function (k, j) {
+      var y0 = top + j * lh, on = self.on(r, k);
+      g.fillStyle = on ? C[k] : '#5A5A6C'; g.font = '700 20px Inter, sans-serif'; g.textAlign = 'left'; g.fillText(k, 12, y0 + 26);
+      var last = null;
+      for (var tt = Math.ceil((t - 1.5) * 4) / 4; tt < t + span; tt += 0.25) {
+        if (tt < 0) continue;
+        var s = self.sim(tt); if (s.k === 'AUTO') continue;
+        var v = s.p[k]; if (Math.abs(v - 0.5) < 0.04) continue;
+        var x = tx(tt), y = y0 + lh - 10 - v * (lh - 20), hit = Math.abs(tt - t) < 0.15;
+        g.fillStyle = C[k]; g.globalAlpha = x < px ? 0.25 : 1;
+        if (hit) { g.save(); g.shadowColor = C[k]; g.shadowBlur = 30; }
+        g.beginPath(); g.arc(x, y, hit ? 12 : 7, 0, 6.2832); g.fill();
+        if (hit) g.restore();
+        if (last && last[0] < x) { g.strokeStyle = C[k]; g.lineWidth = 2; g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(x, y); g.stroke(); }
+        last = [x, y];
+      }
+      g.globalAlpha = 1;
+    });
+    g.strokeStyle = '#FFFFFF'; g.lineWidth = 4; g.beginPath(); g.moveTo(px, 20); g.lineTo(px, H - 20); g.stroke();
+    g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(px - 12, 16); g.lineTo(px + 12, 16); g.lineTo(px, 32); g.fill();
+  }
+
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var t = (now - t0) / 1000, r = self.sim(t);
+      if (r.i !== last) { last = r.i; self._chg = t; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, t);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;
+;['D1', 'D2', 'D3', 'E1', 'E2', 'E3', 'F1', 'F2', 'F3'].forEach(function (k) { var C = eval('V_' + k), inst = new C(); inst._cv = document.getElementById('cv-' + k); var cap = document.getElementById('cap-' + k); inst._onState = function () { cap.textContent = inst.state.cap; }; inst.componentDidMount(); });
+</script></body></html>

@@ -1,0 +1,1201 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시연 시나리오 화면 시안 (9종 + B4)</title>
+<style>
+body{margin:0;background:#0B0B10;color:#F2F2F5;font-family:Inter,'Noto Sans KR',system-ui,sans-serif;padding:24px}
+h1{font-size:22px;margin:0 0 6px} .lead{color:#9A9AAB;font-size:14px;margin:0 0 20px}
+.row{font-size:18px;margin:28px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:#111118;border:1px solid #23232F;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2{margin:0;font-size:16px} .card header span{font-size:12px;color:#9A9AAB}
+canvas{width:100%;aspect-ratio:1216/640;border-radius:10px;background:#0B0B10;display:block}
+.card p{margin:0;font-size:14px;color:#D4D4E0;min-height:20px}
+</style></head><body>
+<h1>시연 시나리오 화면 시안 — 9종 + B4 발전형</h1>
+<p class="lead">모두 같은 순서로 반복합니다: L0 왕복 → R0 회전 → R1 좌우 → R2 앞뒤 → 4축 동시 → AUTO (장마다 5초). 축 색 — L0 보라 · R0 초록 · R1 파랑 · R2 주황.</p>
+<h3 class="row">★ B4 · 기준 막대 시네마틱 (B3 발전형)</h3><div class="grid" style="grid-template-columns:minmax(0,1fr)"><section class="card" style="max-width:960px"><header><h2>B4 · 기준 막대 시네마틱</h2><span>가운데 막대를 기기가 감싸며 움직임</span></header>
+<canvas id="cv-B4" width="1216" height="630" style="aspect-ratio:1216/630" aria-label="B4 애니메이션"></canvas><p id="cap-B4">L0 왕복 — 슬리브가 막대를 따라 위아래로 오갑니다</p></section></div><h3 class="row">A. 기기 중심 3D</h3><div class="grid"><section class="card"><header><h2>A1 · 기본 입체</h2><span>기기 중심 3D · 1단계</span></header>
+<canvas id="cv-A1" width="1216" height="640" aria-label="A1 · 기본 입체 애니메이션"></canvas><p id="cap-A1">L0 왕복 — 위아래로 움직입니다</p></section><section class="card"><header><h2>A2 · 궤적 + 축 표시</h2><span>기기 중심 3D · 2단계</span></header>
+<canvas id="cv-A2" width="1216" height="640" aria-label="A2 · 궤적 + 축 표시 애니메이션"></canvas><p id="cap-A2">L0 왕복 — 위아래로 움직입니다</p></section><section class="card"><header><h2>A3 · 시네마틱</h2><span>기기 중심 3D · 3단계</span></header>
+<canvas id="cv-A3" width="1216" height="640" aria-label="A3 · 시네마틱 애니메이션"></canvas><p id="cap-A3">L0 왕복 — 위아래로 움직입니다</p></section></div><h3 class="row">B. 추상 인형 + 기기</h3><div class="grid"><section class="card"><header><h2>B1 · 측면·정면 선화</h2><span>추상 인형 + 기기 · 1단계</span></header>
+<canvas id="cv-B1" width="1216" height="640" aria-label="B1 · 측면·정면 선화 애니메이션"></canvas><p id="cap-B1">L0 왕복 — 위아래로 움직입니다</p></section><section class="card"><header><h2>B2 · 입체 마네킹</h2><span>추상 인형 + 기기 · 2단계</span></header>
+<canvas id="cv-B2" width="1216" height="640" aria-label="B2 · 입체 마네킹 애니메이션"></canvas><p id="cap-B2">L0 왕복 — 위아래로 움직입니다</p></section><section class="card"><header><h2>B3 · 시네마틱</h2><span>추상 인형 + 기기 · 3단계</span></header>
+<canvas id="cv-B3" width="1216" height="640" aria-label="B3 · 시네마틱 애니메이션"></canvas><p id="cap-B3">L0 왕복 — 위아래로 움직입니다</p></section></div><h3 class="row">C. 2D 다이어그램</h3><div class="grid"><section class="card"><header><h2>C1 · 막대 다이어그램</h2><span>2D 다이어그램 · 1단계</span></header>
+<canvas id="cv-C1" width="1216" height="640" aria-label="C1 · 막대 다이어그램 애니메이션"></canvas><p id="cap-C1">L0 왕복 — 위아래로 움직입니다</p></section><section class="card"><header><h2>C2 · 파형 + 회전 다이얼</h2><span>2D 다이어그램 · 2단계</span></header>
+<canvas id="cv-C2" width="1216" height="640" aria-label="C2 · 파형 + 회전 다이얼 애니메이션"></canvas><p id="cap-C2">L0 왕복 — 위아래로 움직입니다</p></section><section class="card"><header><h2>C3 · 인포그래픽 휠</h2><span>2D 다이어그램 · 3단계</span></header>
+<canvas id="cv-C3" width="1216" height="640" aria-label="C3 · 인포그래픽 휠 애니메이션"></canvas><p id="cap-C3">L0 왕복 — 위아래로 움직입니다</p></section></div>
+<script>
+class DCLogic { constructor() { this.state = {}; this.props = {}; } setState(o) { Object.assign(this.state, o); if (this._onState) this._onState(); } }
+
+;var V_A1 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  proj(x, y, z, c) {
+    var cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+    var X = x * cy - z * sy, Z = x * sy + z * cy, Y = y * cp - Z * sp;
+    Z = y * sp + Z * cp;
+    var k = c.f / (c.d + Z);
+    return [c.cx + X * k, c.cy - Y * k, Z];
+  }
+  camPos(c) {
+    var cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+    return [-c.d * cp * Math.sin(c.yaw), -c.d * sp, -c.d * cp * Math.cos(c.yaw)];
+  }
+  shade(rgb, k) { return 'rgb(' + rgb.map(function (v) { return Math.round(Math.min(255, v * k)); }).join(',') + ')'; }
+  box(g, c, a, b, rgb) {
+    var self = this, L = [-0.5, 0.8, -0.6], cam = this.camPos(c);
+    var P = [[a[0],a[1],a[2]],[b[0],a[1],a[2]],[b[0],b[1],a[2]],[a[0],b[1],a[2]],[a[0],a[1],b[2]],[b[0],a[1],b[2]],[b[0],b[1],b[2]],[a[0],b[1],b[2]]];
+    var F = [[[0,1,2,3],[0,0,-1]],[[5,4,7,6],[0,0,1]],[[4,0,3,7],[-1,0,0]],[[1,5,6,2],[1,0,0]],[[3,2,6,7],[0,1,0]],[[4,5,1,0],[0,-1,0]]];
+    F.forEach(function (f) {
+      var ctr = [0,0,0]; f[0].forEach(function (i) { ctr[0] += P[i][0] / 4; ctr[1] += P[i][1] / 4; ctr[2] += P[i][2] / 4; });
+      var n = f[1];
+      if (n[0] * (cam[0] - ctr[0]) + n[1] * (cam[1] - ctr[1]) + n[2] * (cam[2] - ctr[2]) <= 0) return;
+      var lit = 0.45 + 0.55 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      g.beginPath();
+      f[0].forEach(function (i, j) { var q = self.proj(P[i][0], P[i][1], P[i][2], c); j ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); });
+      g.closePath(); g.fillStyle = self.shade(rgb, lit); g.fill();
+    });
+  }
+  receiver(g, c, p) {
+    var self = this, cam = this.camPos(c), L = [-0.5, 0.8, -0.6];
+    var C = [0, 1.45 + (p.L0 - 0.5) * 0.9, -0.75];
+    var r = (p.R1 - 0.5) * 0.9, q = (p.R2 - 0.5) * 0.9, w = (p.R0 - 0.5) * 5;
+    var d = [-Math.sin(r), Math.cos(r) * Math.cos(q), Math.cos(r) * Math.sin(q)];
+    var u = [d[1], -d[0], 0], ul = Math.hypot(u[0], u[1]) || 1; u = [u[0] / ul, u[1] / ul, 0];
+    var v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+    var R = 0.34, H = 0.55, N = 28, quads = [];
+    function pt(a, s) { var cs = Math.cos(a), sn = Math.sin(a); return [C[0] + s * H * d[0] + R * (u[0] * cs + v[0] * sn), C[1] + s * H * d[1] + R * (u[1] * cs + v[1] * sn), C[2] + s * H * d[2] + R * (u[2] * cs + v[2] * sn)]; }
+    for (var i = 0; i < N; i++) {
+      var a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832, am = (a0 + a1) / 2;
+      var n = [u[0] * Math.cos(am) + v[0] * Math.sin(am), u[1] * Math.cos(am) + v[1] * Math.sin(am), u[2] * Math.cos(am) + v[2] * Math.sin(am)];
+      var m = pt(am, 0);
+      if (n[0] * (cam[0] - m[0]) + n[1] * (cam[1] - m[1]) + n[2] * (cam[2] - m[2]) <= 0) continue;
+      var lit = 0.4 + 0.6 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      quads.push({ pts: [pt(a0, -1), pt(a1, -1), pt(a1, 1), pt(a0, 1)], lit: lit });
+    }
+    quads.forEach(function (o) {
+      g.beginPath(); o.pts.forEach(function (P, j) { var s = self.proj(P[0], P[1], P[2], c); j ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); });
+      g.closePath(); g.fillStyle = self.shade([139, 124, 255], o.lit); g.fill(); g.strokeStyle = g.fillStyle; g.stroke();
+    });
+    var top = [C[0] + H * d[0], C[1] + H * d[1], C[2] + H * d[2]];
+    if (d[0] * (cam[0] - top[0]) + d[1] * (cam[1] - top[1]) + d[2] * (cam[2] - top[2]) > 0) {
+      g.beginPath();
+      for (var j = 0; j <= N; j++) { var s = self.proj.apply(self, pt(j / N * 6.2832, 1).concat([c])); j ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); }
+      g.fillStyle = '#C9C0FF'; g.fill();
+    }
+    var mk = pt(w, 1), mk2 = pt(w, -1), a = self.proj(mk[0], mk[1], mk[2], c), b = self.proj(mk2[0], mk2[1], mk2[2], c);
+    g.strokeStyle = '#3DDC84'; g.lineWidth = 6; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.lineWidth = 1;
+    return C;
+  }
+  draw(cv, r) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, Hh = cv.height;
+    g.clearRect(0, 0, W, Hh);
+    var c = { yaw: -0.55, pitch: -0.32, cx: W / 2, cy: Hh * 0.72, f: 900, d: 6.5 };
+    this.box(g, c, [-1.3, 0, -1.3], [1.3, 0.22, 1.3], [58, 58, 72]);
+    this.box(g, c, [-0.28, 0.22, 0.55], [0.28, 2.75, 1.05], [70, 70, 86]);
+    var C = [0, 1.45 + (r.p.L0 - 0.5) * 0.9, -0.75];
+    this.box(g, c, [-0.12, C[1] - 0.1, -0.45], [0.12, C[1] + 0.1, 0.6], [96, 96, 116]);
+    this.receiver(g, c, r.p);
+  }
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var r = self.sim((now - t0) / 1000);
+      if (r.i !== last) { last = r.i; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;var V_A2 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  proj(x, y, z, c) {
+    var cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+    var X = x * cy - z * sy, Z = x * sy + z * cy, Y = y * cp - Z * sp;
+    Z = y * sp + Z * cp;
+    var k = c.f / (c.d + Z);
+    return [c.cx + X * k, c.cy - Y * k, Z];
+  }
+  camPos(c) {
+    var cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+    return [-c.d * cp * Math.sin(c.yaw), -c.d * sp, -c.d * cp * Math.cos(c.yaw)];
+  }
+  shade(rgb, k) { return 'rgb(' + rgb.map(function (v) { return Math.round(Math.min(255, v * k)); }).join(',') + ')'; }
+  box(g, c, a, b, rgb) {
+    var self = this, L = [-0.5, 0.8, -0.6], cam = this.camPos(c);
+    var P = [[a[0],a[1],a[2]],[b[0],a[1],a[2]],[b[0],b[1],a[2]],[a[0],b[1],a[2]],[a[0],a[1],b[2]],[b[0],a[1],b[2]],[b[0],b[1],b[2]],[a[0],b[1],b[2]]];
+    var F = [[[0,1,2,3],[0,0,-1]],[[5,4,7,6],[0,0,1]],[[4,0,3,7],[-1,0,0]],[[1,5,6,2],[1,0,0]],[[3,2,6,7],[0,1,0]],[[4,5,1,0],[0,-1,0]]];
+    F.forEach(function (f) {
+      var ctr = [0,0,0]; f[0].forEach(function (i) { ctr[0] += P[i][0] / 4; ctr[1] += P[i][1] / 4; ctr[2] += P[i][2] / 4; });
+      var n = f[1];
+      if (n[0] * (cam[0] - ctr[0]) + n[1] * (cam[1] - ctr[1]) + n[2] * (cam[2] - ctr[2]) <= 0) return;
+      var lit = 0.45 + 0.55 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      g.beginPath();
+      f[0].forEach(function (i, j) { var q = self.proj(P[i][0], P[i][1], P[i][2], c); j ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); });
+      g.closePath(); g.fillStyle = self.shade(rgb, lit); g.fill();
+    });
+  }
+  receiver(g, c, p) {
+    var self = this, cam = this.camPos(c), L = [-0.5, 0.8, -0.6];
+    var C = [0, 1.45 + (p.L0 - 0.5) * 0.9, -0.75];
+    var r = (p.R1 - 0.5) * 0.9, q = (p.R2 - 0.5) * 0.9, w = (p.R0 - 0.5) * 5;
+    var d = [-Math.sin(r), Math.cos(r) * Math.cos(q), Math.cos(r) * Math.sin(q)];
+    var u = [d[1], -d[0], 0], ul = Math.hypot(u[0], u[1]) || 1; u = [u[0] / ul, u[1] / ul, 0];
+    var v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+    var R = 0.34, H = 0.55, N = 28, quads = [];
+    function pt(a, s) { var cs = Math.cos(a), sn = Math.sin(a); return [C[0] + s * H * d[0] + R * (u[0] * cs + v[0] * sn), C[1] + s * H * d[1] + R * (u[1] * cs + v[1] * sn), C[2] + s * H * d[2] + R * (u[2] * cs + v[2] * sn)]; }
+    for (var i = 0; i < N; i++) {
+      var a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832, am = (a0 + a1) / 2;
+      var n = [u[0] * Math.cos(am) + v[0] * Math.sin(am), u[1] * Math.cos(am) + v[1] * Math.sin(am), u[2] * Math.cos(am) + v[2] * Math.sin(am)];
+      var m = pt(am, 0);
+      if (n[0] * (cam[0] - m[0]) + n[1] * (cam[1] - m[1]) + n[2] * (cam[2] - m[2]) <= 0) continue;
+      var lit = 0.4 + 0.6 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      quads.push({ pts: [pt(a0, -1), pt(a1, -1), pt(a1, 1), pt(a0, 1)], lit: lit });
+    }
+    quads.forEach(function (o) {
+      g.beginPath(); o.pts.forEach(function (P, j) { var s = self.proj(P[0], P[1], P[2], c); j ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); });
+      g.closePath(); g.fillStyle = self.shade([139, 124, 255], o.lit); g.fill(); g.strokeStyle = g.fillStyle; g.stroke();
+    });
+    var top = [C[0] + H * d[0], C[1] + H * d[1], C[2] + H * d[2]];
+    if (d[0] * (cam[0] - top[0]) + d[1] * (cam[1] - top[1]) + d[2] * (cam[2] - top[2]) > 0) {
+      g.beginPath();
+      for (var j = 0; j <= N; j++) { var s = self.proj.apply(self, pt(j / N * 6.2832, 1).concat([c])); j ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); }
+      g.fillStyle = '#C9C0FF'; g.fill();
+    }
+    var mk = pt(w, 1), mk2 = pt(w, -1), a = self.proj(mk[0], mk[1], mk[2], c), b = self.proj(mk2[0], mk2[1], mk2[2], c);
+    g.strokeStyle = '#3DDC84'; g.lineWidth = 6; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.lineWidth = 1;
+    return C;
+  }
+  arrow(g, x, y, kind, on, col) {
+    g.save(); g.translate(x, y); g.globalAlpha = on ? 1 : 0.22; g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 5; g.lineCap = 'round';
+    g.beginPath();
+    if (kind === 'L0') { g.moveTo(0, -34); g.lineTo(0, 34); g.stroke(); g.beginPath(); g.moveTo(-12, -22); g.lineTo(0, -38); g.lineTo(12, -22); g.moveTo(-12, 22); g.lineTo(0, 38); g.lineTo(12, 22); g.stroke(); }
+    else if (kind === 'R0') { g.ellipse(0, 0, 34, 14, 0, 0.3, 5.9); g.stroke(); g.beginPath(); g.moveTo(26, -16); g.lineTo(34, -4); g.lineTo(20, -2); g.stroke(); }
+    else if (kind === 'R1') { g.arc(0, 30, 44, -2.4, -0.74); g.stroke(); }
+    else { g.ellipse(0, 0, 14, 34, 0, -1.2, 1.2); g.stroke(); }
+    g.restore();
+    g.save(); g.globalAlpha = on ? 1 : 0.35; g.fillStyle = col; g.font = '700 26px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(kind, x, y + 66); g.restore();
+  }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, Hh = cv.height, self = this;
+    var bg = g.createRadialGradient(W * 0.45, Hh * 0.55, 40, W * 0.45, Hh * 0.55, W * 0.7);
+    bg.addColorStop(0, '#1C1B2B'); bg.addColorStop(1, '#0B0B10'); g.fillStyle = bg; g.fillRect(0, 0, W, Hh);
+    var c = { yaw: -0.55 + Math.sin(t * 0.25) * 0.18, pitch: -0.32, cx: W * 0.42, cy: Hh * 0.74, f: 900, d: 6.5 };
+    g.strokeStyle = 'rgba(139,124,255,0.16)'; g.lineWidth = 2;
+    for (var i = -4; i <= 4; i++) {
+      var a = this.proj(i * 0.6, 0, -2.4, c), b = this.proj(i * 0.6, 0, 2.4, c), a2 = this.proj(-2.4, 0, i * 0.6, c), b2 = this.proj(2.4, 0, i * 0.6, c);
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.stroke();
+    }
+    this.box(g, c, [-1.3, 0, -1.3], [1.3, 0.22, 1.3], [58, 58, 72]);
+    this.box(g, c, [-0.28, 0.22, 0.55], [0.28, 2.75, 1.05], [70, 70, 86]);
+    var C = [0, 1.45 + (r.p.L0 - 0.5) * 0.9, -0.75];
+    this.box(g, c, [-0.12, C[1] - 0.1, -0.45], [0.12, C[1] + 0.1, 0.6], [96, 96, 116]);
+    var rr = (r.p.R1 - 0.5) * 0.9, qq = (r.p.R2 - 0.5) * 0.9;
+    var tip = [C[0] - Math.sin(rr) * 0.6, C[1] + Math.cos(rr) * Math.cos(qq) * 0.6, C[2] + Math.cos(rr) * Math.sin(qq) * 0.6];
+    this._trail = (this._trail || []).concat([tip]).slice(-46);
+    this._trail.forEach(function (P, j, arr) {
+      if (!j) return; var a = self.proj(P[0], P[1], P[2], c), b = self.proj(arr[j - 1][0], arr[j - 1][1], arr[j - 1][2], c);
+      g.strokeStyle = 'rgba(201,192,255,' + (j / arr.length * 0.8) + ')'; g.lineWidth = 2 + j / arr.length * 6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    });
+    g.lineWidth = 1;
+    this.receiver(g, c, r.p);
+    var on = function (a) { return r.k === a || r.k === 'ALL' || r.k === 'AUTO'; };
+    var cols = { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020' };
+    ['L0', 'R0', 'R1', 'R2'].forEach(function (k, j) { self.arrow(g, W - 300 + (j % 2) * 150, 130 + Math.floor(j / 2) * 230, k, on(k), cols[k]); });
+    if (r.k === 'AUTO') { g.fillStyle = '#3DDC84'; g.font = '700 28px Inter, sans-serif'; g.textAlign = 'left'; g.fillText('● AUTO', 40, 60); }
+  }
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var r = self.sim((now - t0) / 1000);
+      if (r.i !== last) { last = r.i; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, (now - t0) / 1000);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;var V_A3 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  proj(x, y, z, c) {
+    var cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+    var X = x * cy - z * sy, Z = x * sy + z * cy, Y = y * cp - Z * sp;
+    Z = y * sp + Z * cp;
+    var k = c.f / (c.d + Z);
+    return [c.cx + X * k, c.cy - Y * k, Z];
+  }
+  camPos(c) {
+    var cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+    return [-c.d * cp * Math.sin(c.yaw), -c.d * sp, -c.d * cp * Math.cos(c.yaw)];
+  }
+  shade(rgb, k) { return 'rgb(' + rgb.map(function (v) { return Math.round(Math.min(255, v * k)); }).join(',') + ')'; }
+  box(g, c, a, b, rgb) {
+    var self = this, L = [-0.5, 0.8, -0.6], cam = this.camPos(c);
+    var P = [[a[0],a[1],a[2]],[b[0],a[1],a[2]],[b[0],b[1],a[2]],[a[0],b[1],a[2]],[a[0],a[1],b[2]],[b[0],a[1],b[2]],[b[0],b[1],b[2]],[a[0],b[1],b[2]]];
+    var F = [[[0,1,2,3],[0,0,-1]],[[5,4,7,6],[0,0,1]],[[4,0,3,7],[-1,0,0]],[[1,5,6,2],[1,0,0]],[[3,2,6,7],[0,1,0]],[[4,5,1,0],[0,-1,0]]];
+    F.forEach(function (f) {
+      var ctr = [0,0,0]; f[0].forEach(function (i) { ctr[0] += P[i][0] / 4; ctr[1] += P[i][1] / 4; ctr[2] += P[i][2] / 4; });
+      var n = f[1];
+      if (n[0] * (cam[0] - ctr[0]) + n[1] * (cam[1] - ctr[1]) + n[2] * (cam[2] - ctr[2]) <= 0) return;
+      var lit = 0.45 + 0.55 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      g.beginPath();
+      f[0].forEach(function (i, j) { var q = self.proj(P[i][0], P[i][1], P[i][2], c); j ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); });
+      g.closePath(); g.fillStyle = self.shade(rgb, lit); g.fill();
+    });
+  }
+  receiver(g, c, p) {
+    var self = this, cam = this.camPos(c), L = [-0.5, 0.8, -0.6];
+    var C = [0, 1.45 + (p.L0 - 0.5) * 0.9, -0.75];
+    var r = (p.R1 - 0.5) * 0.9, q = (p.R2 - 0.5) * 0.9, w = (p.R0 - 0.5) * 5;
+    var d = [-Math.sin(r), Math.cos(r) * Math.cos(q), Math.cos(r) * Math.sin(q)];
+    var u = [d[1], -d[0], 0], ul = Math.hypot(u[0], u[1]) || 1; u = [u[0] / ul, u[1] / ul, 0];
+    var v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+    var R = 0.34, H = 0.55, N = 28, quads = [];
+    function pt(a, s) { var cs = Math.cos(a), sn = Math.sin(a); return [C[0] + s * H * d[0] + R * (u[0] * cs + v[0] * sn), C[1] + s * H * d[1] + R * (u[1] * cs + v[1] * sn), C[2] + s * H * d[2] + R * (u[2] * cs + v[2] * sn)]; }
+    for (var i = 0; i < N; i++) {
+      var a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832, am = (a0 + a1) / 2;
+      var n = [u[0] * Math.cos(am) + v[0] * Math.sin(am), u[1] * Math.cos(am) + v[1] * Math.sin(am), u[2] * Math.cos(am) + v[2] * Math.sin(am)];
+      var m = pt(am, 0);
+      if (n[0] * (cam[0] - m[0]) + n[1] * (cam[1] - m[1]) + n[2] * (cam[2] - m[2]) <= 0) continue;
+      var lit = 0.4 + 0.6 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      quads.push({ pts: [pt(a0, -1), pt(a1, -1), pt(a1, 1), pt(a0, 1)], lit: lit });
+    }
+    quads.forEach(function (o) {
+      g.beginPath(); o.pts.forEach(function (P, j) { var s = self.proj(P[0], P[1], P[2], c); j ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); });
+      g.closePath(); g.fillStyle = self.shade([139, 124, 255], o.lit); g.fill(); g.strokeStyle = g.fillStyle; g.stroke();
+    });
+    var top = [C[0] + H * d[0], C[1] + H * d[1], C[2] + H * d[2]];
+    if (d[0] * (cam[0] - top[0]) + d[1] * (cam[1] - top[1]) + d[2] * (cam[2] - top[2]) > 0) {
+      g.beginPath();
+      for (var j = 0; j <= N; j++) { var s = self.proj.apply(self, pt(j / N * 6.2832, 1).concat([c])); j ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); }
+      g.fillStyle = '#C9C0FF'; g.fill();
+    }
+    var mk = pt(w, 1), mk2 = pt(w, -1), a = self.proj(mk[0], mk[1], mk[2], c), b = self.proj(mk2[0], mk2[1], mk2[2], c);
+    g.strokeStyle = '#3DDC84'; g.lineWidth = 6; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.lineWidth = 1;
+    return C;
+  }
+  dial(g, x, y, k, val, on, col) {
+    g.save(); g.globalAlpha = on ? 1 : 0.35;
+    g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 8; g.beginPath(); g.arc(x, y, 36, 0.75 * Math.PI, 2.25 * Math.PI); g.stroke();
+    g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = on ? 18 : 0; g.beginPath(); g.arc(x, y, 36, 0.75 * Math.PI, (0.75 + 1.5 * val) * Math.PI); g.stroke();
+    g.shadowBlur = 0; g.fillStyle = '#F2F2F5'; g.font = '700 22px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(k, x, y + 8);
+    g.restore();
+  }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, Hh = cv.height, self = this;
+    var on = function (a) { return r.k === a || r.k === 'ALL' || r.k === 'AUTO'; };
+    var cols = { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020' };
+    var hue = r.k === 'AUTO' ? '#3DDC84' : (cols[r.k] || '#8B7CFF');
+    var bg = g.createRadialGradient(W * 0.5, Hh * 0.6, 30, W * 0.5, Hh * 0.6, W * 0.75);
+    bg.addColorStop(0, '#221F38'); bg.addColorStop(0.6, '#111018'); bg.addColorStop(1, '#050507'); g.fillStyle = bg; g.fillRect(0, 0, W, Hh);
+    var c = { yaw: -0.6 + t * 0.12, pitch: -0.28 + Math.sin(t * 0.3) * 0.06, cx: W * 0.5, cy: Hh * 0.76, f: 980, d: 6.3 };
+    var C = [0, 1.45 + (r.p.L0 - 0.5) * 0.9, -0.75];
+    var sh = this.proj(C[0], 0.01, C[2], c);
+    var sg = g.createRadialGradient(sh[0], sh[1], 5, sh[0], sh[1], 160);
+    sg.addColorStop(0, 'rgba(0,0,0,0.55)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sg;
+    g.beginPath(); g.ellipse(sh[0], sh[1], 170, 52, 0, 0, 6.2832); g.fill();
+    g.strokeStyle = 'rgba(139,124,255,0.10)'; g.lineWidth = 2;
+    for (var i = -5; i <= 5; i++) {
+      var a = this.proj(i * 0.6, 0, -3, c), b = this.proj(i * 0.6, 0, 3, c), a2 = this.proj(-3, 0, i * 0.6, c), b2 = this.proj(3, 0, i * 0.6, c);
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.stroke();
+    }
+    this.box(g, c, [-1.3, 0, -1.3], [1.3, 0.22, 1.3], [52, 52, 66]);
+    this.box(g, c, [-0.28, 0.22, 0.55], [0.28, 2.75, 1.05], [64, 64, 80]);
+    this.box(g, c, [-0.12, C[1] - 0.1, -0.45], [0.12, C[1] + 0.1, 0.6], [92, 92, 112]);
+    var rr = (r.p.R1 - 0.5) * 0.9, qq = (r.p.R2 - 0.5) * 0.9;
+    var tip = [C[0] - Math.sin(rr) * 0.6, C[1] + Math.cos(rr) * Math.cos(qq) * 0.6, C[2] + Math.cos(rr) * Math.sin(qq) * 0.6];
+    var prev = this._last || tip; this._last = tip;
+    var sp = Math.hypot(tip[0] - prev[0], tip[1] - prev[1], tip[2] - prev[2]);
+    this._parts = (this._parts || []).filter(function (o) { return o.life > 0; });
+    if (sp > 0.012) for (var n = 0; n < 3; n++) this._parts.push({ p: tip.slice(), v: [(Math.random() - 0.5) * 0.04, Math.random() * 0.03, (Math.random() - 0.5) * 0.04], life: 1 });
+    this._trail = (this._trail || []).concat([tip]).slice(-60);
+    g.save(); g.shadowColor = hue; g.shadowBlur = 24;
+    this._trail.forEach(function (P, j, arr) {
+      if (!j) return; var a = self.proj(P[0], P[1], P[2], c), b = self.proj(arr[j - 1][0], arr[j - 1][1], arr[j - 1][2], c);
+      g.strokeStyle = hue; g.globalAlpha = j / arr.length * 0.7; g.lineWidth = 2 + j / arr.length * 8; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    });
+    g.restore();
+    g.save(); g.shadowColor = hue; g.shadowBlur = 40; this.receiver(g, c, r.p); g.restore();
+    this._parts.forEach(function (o) {
+      o.p[0] += o.v[0]; o.p[1] += o.v[1]; o.p[2] += o.v[2]; o.life -= 0.025;
+      var q = self.proj(o.p[0], o.p[1], o.p[2], c);
+      g.fillStyle = hue; g.globalAlpha = Math.max(0, o.life); g.beginPath(); g.arc(q[0], q[1], 3 + o.life * 3, 0, 6.2832); g.fill();
+    });
+    g.globalAlpha = 1;
+    ['L0', 'R0', 'R1', 'R2'].forEach(function (k, j) { self.dial(g, 70 + j * 100, Hh - 60, k, r.p[k], on(k), cols[k]); });
+    g.fillStyle = hue; g.font = '700 30px Inter, sans-serif'; g.textAlign = 'right';
+    g.fillText(r.k === 'AUTO' ? '● AUTO' : (r.k === 'ALL' ? '● 4축 스크립트' : '● ' + r.k + ' 스크립트'), W - 40, 60);
+    var vg = g.createRadialGradient(W / 2, Hh / 2, Hh * 0.4, W / 2, Hh / 2, W * 0.62);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, Hh);
+  }
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var r = self.sim((now - t0) / 1000);
+      if (r.i !== last) { last = r.i; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, (now - t0) / 1000);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;var V_B1 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  figure(g, ox, oy, S, tilt, lift, twist, label) {
+    var rot = function (x, y, a) { return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; };
+    var px = ox, py = oy - (1.1 + lift) * S;
+    g.strokeStyle = '#3A3A4C'; g.lineWidth = 10; g.beginPath(); g.moveTo(ox, oy); g.lineTo(px, py + 0.12 * S); g.stroke();
+    g.fillStyle = '#4A4A60'; g.fillRect(ox - 0.9 * S, oy - 0.08 * S, 1.8 * S, 0.08 * S);
+    g.save(); g.translate(px, py); g.rotate(tilt);
+    g.fillStyle = '#8B7CFF'; g.fillRect(-0.55 * S, 0, 1.1 * S, 0.12 * S); g.restore();
+    var sw = Math.abs(Math.cos(twist));
+    var hip = [px, py - 0.02 * S];
+    var sp = rot(0, -0.85 * S, tilt * 0.6), ch = [hip[0] + sp[0], hip[1] + sp[1]];
+    var hd = rot(0, -1.18 * S, tilt * 0.45), head = [hip[0] + hd[0], hip[1] + hd[1]];
+    g.strokeStyle = '#E8E6F5'; g.lineWidth = 6; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(ch[0], ch[1]); g.stroke();
+    var sh = rot(0.32 * S * sw, 0, tilt * 0.6);
+    g.beginPath(); g.moveTo(ch[0] - sh[0], ch[1] - sh[1]); g.lineTo(ch[0] + sh[0], ch[1] + sh[1]); g.stroke();
+    var knee = label === 'side' ? [ox - 0.55 * S, oy - 0.95 * S] : null;
+    if (label === 'side') {
+      g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(knee[0], knee[1]); g.lineTo(ox - 0.6 * S, oy - 0.1 * S); g.stroke();
+      g.beginPath(); g.moveTo(ch[0], ch[1]); g.lineTo(knee[0] + 0.05 * S, knee[1] - 0.05 * S); g.stroke();
+    } else {
+      [-1, 1].forEach(function (k) {
+        var hp = rot(0.18 * S * k, 0, tilt), h2 = [hip[0] + hp[0], hip[1] + hp[1]];
+        g.beginPath(); g.moveTo(h2[0], h2[1]); g.lineTo(ox + 0.32 * S * k, oy - 0.85 * S); g.lineTo(ox + 0.34 * S * k, oy - 0.1 * S); g.stroke();
+        g.beginPath(); g.moveTo(ch[0] + sh[0] * k, ch[1] + sh[1] * k); g.lineTo(ox + 0.3 * S * k, oy - 0.9 * S); g.stroke();
+      });
+    }
+    g.beginPath(); g.arc(head[0], head[1], 0.17 * S, 0, 6.2832); g.stroke();
+  }
+  draw(cv, r) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, Hh = cv.height;
+    g.clearRect(0, 0, W, Hh);
+    var p = r.p, lift = (p.L0 - 0.5) * 0.5;
+    g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 2; g.beginPath(); g.moveTo(W / 2, 40); g.lineTo(W / 2, Hh - 40); g.stroke();
+    this.figure(g, W * 0.27, Hh - 70, 200, (p.R2 - 0.5) * 0.7, lift, 0, 'side');
+    this.figure(g, W * 0.73, Hh - 70, 200, (p.R1 - 0.5) * 0.7, lift, (p.R0 - 0.5) * 2.2, 'front');
+    g.fillStyle = '#9A9AAB'; g.font = '500 24px Inter, sans-serif'; g.textAlign = 'center';
+    g.fillText('옆에서 — L0 · R2', W * 0.27, 44); g.fillText('앞에서 — R1 · R0', W * 0.73, 44);
+  }
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var r = self.sim((now - t0) / 1000);
+      if (r.i !== last) { last = r.i; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;var V_B2 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  proj(x, y, z, c) {
+    var cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+    var X = x * cy - z * sy, Z = x * sy + z * cy, Y = y * cp - Z * sp;
+    Z = y * sp + Z * cp;
+    var k = c.f / (c.d + Z);
+    return [c.cx + X * k, c.cy - Y * k, Z];
+  }
+  camPos(c) {
+    var cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+    return [-c.d * cp * Math.sin(c.yaw), -c.d * sp, -c.d * cp * Math.cos(c.yaw)];
+  }
+  shade(rgb, k) { return 'rgb(' + rgb.map(function (v) { return Math.round(Math.min(255, v * k)); }).join(',') + ')'; }
+  box(g, c, a, b, rgb) {
+    var self = this, L = [-0.5, 0.8, -0.6], cam = this.camPos(c);
+    var P = [[a[0],a[1],a[2]],[b[0],a[1],a[2]],[b[0],b[1],a[2]],[a[0],b[1],a[2]],[a[0],a[1],b[2]],[b[0],a[1],b[2]],[b[0],b[1],b[2]],[a[0],b[1],b[2]]];
+    var F = [[[0,1,2,3],[0,0,-1]],[[5,4,7,6],[0,0,1]],[[4,0,3,7],[-1,0,0]],[[1,5,6,2],[1,0,0]],[[3,2,6,7],[0,1,0]],[[4,5,1,0],[0,-1,0]]];
+    F.forEach(function (f) {
+      var ctr = [0,0,0]; f[0].forEach(function (i) { ctr[0] += P[i][0] / 4; ctr[1] += P[i][1] / 4; ctr[2] += P[i][2] / 4; });
+      var n = f[1];
+      if (n[0] * (cam[0] - ctr[0]) + n[1] * (cam[1] - ctr[1]) + n[2] * (cam[2] - ctr[2]) <= 0) return;
+      var lit = 0.45 + 0.55 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      g.beginPath();
+      f[0].forEach(function (i, j) { var q = self.proj(P[i][0], P[i][1], P[i][2], c); j ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); });
+      g.closePath(); g.fillStyle = self.shade(rgb, lit); g.fill();
+    });
+  }
+  rig(p) {
+    var lift = (p.L0 - 0.5) * 0.45, tw = (p.R0 - 0.5) * 0.9, rl = (p.R1 - 0.5) * 0.6, pt = (p.R2 - 0.5) * 0.6;
+    var O = [0, 1.05 + lift, 0];
+    var T = function (v, k) {
+      k = k == null ? 1 : k;
+      var x = v[0], y = v[1], z = v[2], a = tw * k, b = rl * k, q = pt * k;
+      var x1 = x * Math.cos(a) + z * Math.sin(a), z1 = -x * Math.sin(a) + z * Math.cos(a);
+      var x2 = x1 * Math.cos(b) - y * Math.sin(b), y2 = x1 * Math.sin(b) + y * Math.cos(b);
+      var y3 = y2 * Math.cos(q) - z1 * Math.sin(q), z3 = y2 * Math.sin(q) + z1 * Math.cos(q);
+      return [O[0] + x2, O[1] + y3, O[2] + z3];
+    };
+    return { O: O, T: T };
+  }
+  limb(g, c, A, B, w, col) {
+    var a = this.proj(A[0], A[1], A[2], c), b = this.proj(B[0], B[1], B[2], c);
+    var k = c.f / (c.d + (a[2] + b[2]) / 2);
+    g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = w * k; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    return (a[2] + b[2]) / 2;
+  }
+  ball(g, c, P, rad, col) {
+    var a = this.proj(P[0], P[1], P[2], c), k = c.f / (c.d + a[2]);
+    g.fillStyle = col; g.beginPath(); g.arc(a[0], a[1], rad * k, 0, 6.2832); g.fill();
+  }
+  disc(g, c, rg, rad, y, col) {
+    g.beginPath();
+    for (var i = 0; i <= 32; i++) { var a = i / 32 * 6.2832, P = rg.T([Math.cos(a) * rad, y, Math.sin(a) * rad]), q = this.proj(P[0], P[1], P[2], c); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }
+    g.fillStyle = col; g.fill();
+  }
+  draw(cv, r) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, Hh = cv.height, self = this;
+    g.clearRect(0, 0, W, Hh);
+    var c = { yaw: 0.6, pitch: -0.22, cx: W / 2, cy: Hh * 0.86, f: 820, d: 5.6 };
+    this.box(g, c, [-1.1, 0, -1.1], [1.1, 0.12, 1.1], [52, 52, 66]);
+    var rg = this.rig(r.p), O = rg.O;
+    this.limb(g, c, [0, 0.12, 0], [O[0], O[1] - 0.1, O[2]], 0.16, '#3E3E52');
+    this.disc(g, c, rg, 0.55, -0.06, '#5B4FCC');
+    this.disc(g, c, rg, 0.55, 0, '#8B7CFF');
+    var hipL = rg.T([-0.17, 0.08, 0]), hipR = rg.T([0.17, 0.08, 0]);
+    var chest = rg.T([0, 0.85, 0], 0.7), neck = rg.T([0, 1.08, 0], 0.6), head = rg.T([0, 1.32, 0], 0.5);
+    var shL = rg.T([-0.3, 0.95, 0], 0.7), shR = rg.T([0.3, 0.95, 0], 0.7);
+    var kneeL = [-0.22, 0.62, -0.55], kneeR = [0.22, 0.62, -0.55], ftL = [-0.24, 0.13, -0.62], ftR = [0.24, 0.13, -0.62];
+    var hdL = [-0.2, 0.68, -0.48], hdR = [0.2, 0.68, -0.48];
+    var parts = [
+      [hipL, kneeL, 0.15], [kneeL, ftL, 0.12], [hipR, kneeR, 0.15], [kneeR, ftR, 0.12],
+      [rg.T([0, 0.1, 0]), chest, 0.3], [chest, neck, 0.11],
+      [shL, hdL, 0.1], [shR, hdR, 0.1], [shL, shR, 0.14]
+    ];
+    var cam = this.camPos(c);
+    parts.map(function (q) { var m = [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2, (q[0][2] + q[1][2]) / 2]; return { q: q, d: Math.hypot(m[0] - cam[0], m[1] - cam[1], m[2] - cam[2]) }; })
+      .sort(function (a, b) { return b.d - a.d; })
+      .forEach(function (o) { var shade = Math.max(0.55, Math.min(1, 1.6 - o.d / 6)); self.limb(g, c, o.q[0], o.q[1], o.q[2], self.shade([232, 230, 245], shade)); });
+    this.ball(g, c, head, 0.16, '#F2F0FA');
+    var on = function (a) { return r.k === a || r.k === 'ALL' || r.k === 'AUTO'; };
+    var cols = { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020' };
+    ['L0', 'R0', 'R1', 'R2'].forEach(function (k, j) {
+      g.globalAlpha = on(k) ? 1 : 0.3; g.fillStyle = cols[k]; g.beginPath(); g.arc(W - 220 + j * 52, 50, 16, 0, 6.2832); g.fill();
+      g.fillStyle = '#F2F2F5'; g.font = '700 18px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(k, W - 220 + j * 52, 90);
+    });
+    g.globalAlpha = 1;
+  }
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var r = self.sim((now - t0) / 1000);
+      if (r.i !== last) { last = r.i; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;var V_B3 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  proj(x, y, z, c) {
+    var cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+    var X = x * cy - z * sy, Z = x * sy + z * cy, Y = y * cp - Z * sp;
+    Z = y * sp + Z * cp;
+    var k = c.f / (c.d + Z);
+    return [c.cx + X * k, c.cy - Y * k, Z];
+  }
+  camPos(c) {
+    var cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+    return [-c.d * cp * Math.sin(c.yaw), -c.d * sp, -c.d * cp * Math.cos(c.yaw)];
+  }
+  shade(rgb, k) { return 'rgb(' + rgb.map(function (v) { return Math.round(Math.min(255, v * k)); }).join(',') + ')'; }
+  box(g, c, a, b, rgb) {
+    var self = this, L = [-0.5, 0.8, -0.6], cam = this.camPos(c);
+    var P = [[a[0],a[1],a[2]],[b[0],a[1],a[2]],[b[0],b[1],a[2]],[a[0],b[1],a[2]],[a[0],a[1],b[2]],[b[0],a[1],b[2]],[b[0],b[1],b[2]],[a[0],b[1],b[2]]];
+    var F = [[[0,1,2,3],[0,0,-1]],[[5,4,7,6],[0,0,1]],[[4,0,3,7],[-1,0,0]],[[1,5,6,2],[1,0,0]],[[3,2,6,7],[0,1,0]],[[4,5,1,0],[0,-1,0]]];
+    F.forEach(function (f) {
+      var ctr = [0,0,0]; f[0].forEach(function (i) { ctr[0] += P[i][0] / 4; ctr[1] += P[i][1] / 4; ctr[2] += P[i][2] / 4; });
+      var n = f[1];
+      if (n[0] * (cam[0] - ctr[0]) + n[1] * (cam[1] - ctr[1]) + n[2] * (cam[2] - ctr[2]) <= 0) return;
+      var lit = 0.45 + 0.55 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      g.beginPath();
+      f[0].forEach(function (i, j) { var q = self.proj(P[i][0], P[i][1], P[i][2], c); j ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); });
+      g.closePath(); g.fillStyle = self.shade(rgb, lit); g.fill();
+    });
+  }
+  rig(p) {
+    var lift = (p.L0 - 0.5) * 0.45, tw = (p.R0 - 0.5) * 0.9, rl = (p.R1 - 0.5) * 0.6, pt = (p.R2 - 0.5) * 0.6;
+    var O = [0, 1.05 + lift, 0];
+    var T = function (v, k) {
+      k = k == null ? 1 : k;
+      var x = v[0], y = v[1], z = v[2], a = tw * k, b = rl * k, q = pt * k;
+      var x1 = x * Math.cos(a) + z * Math.sin(a), z1 = -x * Math.sin(a) + z * Math.cos(a);
+      var x2 = x1 * Math.cos(b) - y * Math.sin(b), y2 = x1 * Math.sin(b) + y * Math.cos(b);
+      var y3 = y2 * Math.cos(q) - z1 * Math.sin(q), z3 = y2 * Math.sin(q) + z1 * Math.cos(q);
+      return [O[0] + x2, O[1] + y3, O[2] + z3];
+    };
+    return { O: O, T: T };
+  }
+  limb(g, c, A, B, w, col) {
+    var a = this.proj(A[0], A[1], A[2], c), b = this.proj(B[0], B[1], B[2], c);
+    var k = c.f / (c.d + (a[2] + b[2]) / 2);
+    g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = w * k; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    return (a[2] + b[2]) / 2;
+  }
+  ball(g, c, P, rad, col) {
+    var a = this.proj(P[0], P[1], P[2], c), k = c.f / (c.d + a[2]);
+    g.fillStyle = col; g.beginPath(); g.arc(a[0], a[1], rad * k, 0, 6.2832); g.fill();
+  }
+  disc(g, c, rg, rad, y, col) {
+    g.beginPath();
+    for (var i = 0; i <= 32; i++) { var a = i / 32 * 6.2832, P = rg.T([Math.cos(a) * rad, y, Math.sin(a) * rad]), q = this.proj(P[0], P[1], P[2], c); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }
+    g.fillStyle = col; g.fill();
+  }
+  dial(g, x, y, k, val, on, col) {
+    g.save(); g.globalAlpha = on ? 1 : 0.35;
+    g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 8; g.beginPath(); g.arc(x, y, 36, 0.75 * Math.PI, 2.25 * Math.PI); g.stroke();
+    g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = on ? 18 : 0; g.beginPath(); g.arc(x, y, 36, 0.75 * Math.PI, (0.75 + 1.5 * val) * Math.PI); g.stroke();
+    g.shadowBlur = 0; g.fillStyle = '#F2F2F5'; g.font = '700 22px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(k, x, y + 8);
+    g.restore();
+  }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, Hh = cv.height, self = this;
+    var on = function (a) { return r.k === a || r.k === 'ALL' || r.k === 'AUTO'; };
+    var cols = { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020' };
+    var hue = r.k === 'AUTO' ? '#3DDC84' : (cols[r.k] || '#8B7CFF');
+    var bg = g.createRadialGradient(W * 0.5, Hh * 0.55, 30, W * 0.5, Hh * 0.55, W * 0.75);
+    bg.addColorStop(0, '#24203A'); bg.addColorStop(0.6, '#100F17'); bg.addColorStop(1, '#050507'); g.fillStyle = bg; g.fillRect(0, 0, W, Hh);
+    var c = { yaw: 0.9 + Math.sin(t * 0.2) * 0.9, pitch: -0.2, cx: W / 2, cy: Hh * 0.86, f: 860, d: 5.6 };
+    var rg = this.rig(r.p), O = rg.O;
+    var sh = this.proj(0, 0.125, 0, c), sg = g.createRadialGradient(sh[0], sh[1], 5, sh[0], sh[1], 180);
+    sg.addColorStop(0, 'rgba(0,0,0,0.6)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sg; g.beginPath(); g.ellipse(sh[0], sh[1], 190, 56, 0, 0, 6.2832); g.fill();
+    this.box(g, c, [-1.1, 0, -1.1], [1.1, 0.12, 1.1], [46, 46, 60]);
+    this.limb(g, c, [0, 0.12, 0], [O[0], O[1] - 0.1, O[2]], 0.16, '#3A3A4E');
+    g.save(); g.shadowColor = hue; g.shadowBlur = 36;
+    this.disc(g, c, rg, 0.55, -0.06, '#4A40A8'); this.disc(g, c, rg, 0.55, 0, hue);
+    g.restore();
+    var head = rg.T([0, 1.32, 0], 0.5);
+    this._trail = (this._trail || []).concat([head]).slice(-50);
+    g.save(); g.shadowColor = hue; g.shadowBlur = 20;
+    this._trail.forEach(function (P, j, arr) {
+      if (!j) return; var a = self.proj(P[0], P[1], P[2], c), b = self.proj(arr[j - 1][0], arr[j - 1][1], arr[j - 1][2], c);
+      g.strokeStyle = hue; g.globalAlpha = j / arr.length * 0.6; g.lineWidth = 2 + j / arr.length * 6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    });
+    g.restore();
+    var hipL = rg.T([-0.17, 0.08, 0]), hipR = rg.T([0.17, 0.08, 0]);
+    var chest = rg.T([0, 0.85, 0], 0.7), neck = rg.T([0, 1.08, 0], 0.6);
+    var shL = rg.T([-0.3, 0.95, 0], 0.7), shR = rg.T([0.3, 0.95, 0], 0.7);
+    var kneeL = [-0.22, 0.62, -0.55], kneeR = [0.22, 0.62, -0.55], ftL = [-0.24, 0.13, -0.62], ftR = [0.24, 0.13, -0.62];
+    var hdL = [-0.2, 0.68, -0.48], hdR = [0.2, 0.68, -0.48];
+    var parts = [[hipL, kneeL, 0.15], [kneeL, ftL, 0.12], [hipR, kneeR, 0.15], [kneeR, ftR, 0.12], [rg.T([0, 0.1, 0]), chest, 0.3], [chest, neck, 0.11], [shL, hdL, 0.1], [shR, hdR, 0.1], [shL, shR, 0.14]];
+    var cam = this.camPos(c);
+    parts.map(function (q) { var m = [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2, (q[0][2] + q[1][2]) / 2]; return { q: q, d: Math.hypot(m[0] - cam[0], m[1] - cam[1], m[2] - cam[2]) }; })
+      .sort(function (a, b) { return b.d - a.d; })
+      .forEach(function (o) { var k = Math.max(0.5, Math.min(1, 1.6 - o.d / 6)); self.limb(g, c, o.q[0], o.q[1], o.q[2], self.shade([226, 224, 242], k)); });
+    [kneeL, kneeR, shL, shR, chest].forEach(function (P) { self.ball(g, c, P, 0.07, '#B9B4D8'); });
+    var hp = this.proj(head[0], head[1], head[2], c), hk = c.f / (c.d + hp[2]);
+    var hgr = g.createRadialGradient(hp[0] - 0.05 * hk, hp[1] - 0.06 * hk, 2, hp[0], hp[1], 0.17 * hk);
+    hgr.addColorStop(0, '#FFFFFF'); hgr.addColorStop(1, '#9C97C0'); g.fillStyle = hgr; g.beginPath(); g.arc(hp[0], hp[1], 0.17 * hk, 0, 6.2832); g.fill();
+    ['L0', 'R0', 'R1', 'R2'].forEach(function (k, j) { self.dial(g, 70 + j * 100, Hh - 60, k, r.p[k], on(k), cols[k]); });
+    g.fillStyle = hue; g.font = '700 30px Inter, sans-serif'; g.textAlign = 'right';
+    g.fillText(r.k === 'AUTO' ? '● AUTO' : (r.k === 'ALL' ? '● 4축 스크립트' : '● ' + r.k + ' 스크립트'), W - 40, 60);
+    var vg = g.createRadialGradient(W / 2, Hh / 2, Hh * 0.4, W / 2, Hh / 2, W * 0.62);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, Hh);
+  }
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var r = self.sim((now - t0) / 1000);
+      if (r.i !== last) { last = r.i; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, (now - t0) / 1000);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;var V_C1 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  cols() { return { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020' }; }
+  names() { return { L0: '왕복', R0: '회전', R1: '좌우', R2: '앞뒤' }; }
+  draw(cv, r) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, Hh = cv.height, C = this.cols(), N = this.names();
+    g.clearRect(0, 0, W, Hh);
+    var ks = ['L0', 'R0', 'R1', 'R2'], bw = 150, gap = (W - 4 * bw) / 5, top = 60, bot = Hh - 100;
+    ks.forEach(function (k, j) {
+      var on = r.k === k || r.k === 'ALL' || r.k === 'AUTO', x = gap + j * (bw + gap), h = bot - top;
+      g.fillStyle = '#1C1C26'; g.fillRect(x, top, bw, h);
+      g.strokeStyle = 'rgba(255,255,255,0.15)'; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(x, top + h / 2); g.lineTo(x + bw, top + h / 2); g.stroke(); g.setLineDash([]);
+      var y = top + h * (1 - r.p[k]);
+      g.fillStyle = on ? C[k] : '#3A3A48'; g.fillRect(x, y - 12, bw, 24);
+      g.fillStyle = on ? '#F2F2F5' : '#7A7A8C'; g.font = '700 30px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(k, x + bw / 2, bot + 44);
+      g.font = '500 22px Inter, sans-serif'; g.fillText(N[k], x + bw / 2, bot + 76);
+    });
+  }
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var r = self.sim((now - t0) / 1000);
+      if (r.i !== last) { last = r.i; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, (now - t0) / 1000);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;var V_C2 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  cols() { return { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020' }; }
+  names() { return { L0: '왕복', R0: '회전', R1: '좌우', R2: '앞뒤' }; }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, Hh = cv.height, C = this.cols(), N = this.names(), self = this;
+    g.clearRect(0, 0, W, Hh);
+    this._hist = (this._hist || []).concat([r.p]).slice(-240);
+    var ks = ['L0', 'R0', 'R1', 'R2'], lw = W * 0.62, lh = (Hh - 40) / 4;
+    ks.forEach(function (k, j) {
+      var on = r.k === k || r.k === 'ALL' || r.k === 'AUTO', y0 = 20 + j * lh;
+      g.fillStyle = j % 2 ? '#15151D' : '#181822'; g.fillRect(0, y0, lw, lh);
+      g.fillStyle = on ? C[k] : '#5A5A6C'; g.font = '700 24px Inter, sans-serif'; g.textAlign = 'left'; g.fillText(k + ' ' + N[k], 16, y0 + 32);
+      g.strokeStyle = on ? C[k] : '#3A3A48'; g.lineWidth = on ? 4 : 2; g.beginPath();
+      self._hist.forEach(function (p, i, arr) { var x = lw - (arr.length - 1 - i) * (lw / 240), y = y0 + lh - 10 - p[k] * (lh - 30); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.stroke();
+    });
+    var cx0 = lw + (W - lw) / 2;
+    [['R0', 0], ['R1', 1], ['R2', 2]].forEach(function (o) {
+      var k = o[0], cy = 70 + o[1] * 185, on = r.k === k || r.k === 'ALL' || r.k === 'AUTO', a = (r.p[k] - 0.5) * 1.8;
+      g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 6; g.beginPath(); g.arc(cx0, cy + 30, 60, 0, 6.2832); g.stroke();
+      g.strokeStyle = on ? C[k] : '#3A3A48'; g.lineWidth = 8; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx0, cy + 30); g.lineTo(cx0 + Math.sin(a) * 60, cy + 30 - Math.cos(a) * 60); g.stroke();
+      g.fillStyle = on ? '#F2F2F5' : '#7A7A8C'; g.font = '600 20px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(k + ' 각도', cx0, cy + 116);
+    });
+    if (r.k === 'AUTO') { g.fillStyle = '#3DDC84'; g.font = '700 26px Inter, sans-serif'; g.textAlign = 'right'; g.fillText('● AUTO', lw - 16, 52); }
+  }
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var r = self.sim((now - t0) / 1000);
+      if (r.i !== last) { last = r.i; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, (now - t0) / 1000);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;var V_C3 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 위아래로 움직입니다' },
+      { k: 'R0', t: 'R0 회전 — 제자리에서 돕니다' },
+      { k: 'R1', t: 'R1 좌우 — 옆으로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.42 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.42 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  cols() { return { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020' }; }
+  names() { return { L0: '왕복', R0: '회전', R1: '좌우', R2: '앞뒤' }; }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, Hh = cv.height, C = this.cols(), N = this.names(), self = this;
+    var hue = r.k === 'AUTO' ? '#3DDC84' : (C[r.k] || '#8B7CFF');
+    var bg = g.createRadialGradient(W * 0.36, Hh * 0.45, 20, W * 0.36, Hh * 0.45, W * 0.6);
+    bg.addColorStop(0, '#1E1B30'); bg.addColorStop(1, '#09090D'); g.fillStyle = bg; g.fillRect(0, 0, W, Hh);
+    var cx = W * 0.34, cy = Hh * 0.46, ks = ['L0', 'R0', 'R1', 'R2'];
+    ks.forEach(function (k, j) {
+      var on = r.k === k || r.k === 'ALL' || r.k === 'AUTO', rad = 230 - j * 44;
+      g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 26; g.beginPath(); g.arc(cx, cy, rad, 0, 6.2832); g.stroke();
+      var v = r.p[k], a0 = -Math.PI / 2, a1 = a0 + (v - 0.5) * 2.6;
+      g.save(); g.strokeStyle = C[k]; g.globalAlpha = on ? 1 : 0.25; g.shadowColor = C[k]; g.shadowBlur = on ? 22 : 0; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx, cy, rad, Math.min(a0, a1), Math.max(a0, a1) + 0.001); g.stroke(); g.restore();
+      g.fillStyle = on ? C[k] : '#5A5A6C'; g.font = '700 20px Inter, sans-serif'; g.textAlign = 'right'; g.fillText(k, cx - 16, cy - rad + 7);
+    });
+    var pulse = 0.5 + 0.5 * Math.sin(t * (r.k === 'AUTO' ? 9 : 5));
+    g.save(); g.fillStyle = hue; g.shadowColor = hue; g.shadowBlur = 30 + pulse * 30; g.beginPath(); g.arc(cx, cy, 44 + pulse * 10, 0, 6.2832); g.fill(); g.restore();
+    g.fillStyle = '#0B0B10'; g.font = '800 26px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(r.k === 'ALL' ? '4축' : r.k, cx, cy + 9);
+    this._parts = (this._parts || []).filter(function (o) { return o.life > 0; });
+    if (Math.random() < 0.5) { var ang = Math.random() * 6.2832; this._parts.push({ x: cx, y: cy, vx: Math.cos(ang) * 3, vy: Math.sin(ang) * 3, life: 1 }); }
+    this._parts.forEach(function (o) { o.x += o.vx; o.y += o.vy; o.life -= 0.012; g.fillStyle = hue; g.globalAlpha = Math.max(0, o.life) * 0.6; g.beginPath(); g.arc(o.x, o.y, 3, 0, 6.2832); g.fill(); });
+    g.globalAlpha = 1;
+    var PH = this.phases(), x0 = W * 0.66, yTop = 60, step = (Hh - 110) / (PH.length - 1);
+    g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 4; g.beginPath(); g.moveTo(x0, yTop); g.lineTo(x0, yTop + step * (PH.length - 1)); g.stroke();
+    var prog = (t % 5) / 5;
+    PH.forEach(function (ph, j) {
+      var y = yTop + j * step, cur = j === r.i, done = j < r.i;
+      var col = ph.k === 'AUTO' ? '#3DDC84' : (C[ph.k] || '#C9C0FF');
+      g.fillStyle = cur ? col : (done ? '#5A5A6C' : '#2A2A36'); g.beginPath(); g.arc(x0, y, cur ? 14 : 9, 0, 6.2832); g.fill();
+      if (cur) { g.strokeStyle = col; g.lineWidth = 4; g.beginPath(); g.arc(x0, y, 22, -Math.PI / 2, -Math.PI / 2 + prog * 6.2832); g.stroke(); }
+      g.fillStyle = cur ? '#F2F2F5' : '#8A8A9C'; g.font = (cur ? '700 ' : '500 ') + '22px Inter, sans-serif'; g.textAlign = 'left';
+      g.fillText((j + 1) + '. ' + (ph.k === 'ALL' ? '4축 동시' : ph.k === 'AUTO' ? 'AUTO' : ph.k + ' ' + N[ph.k]), x0 + 36, y + 8);
+    });
+  }
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var r = self.sim((now - t0) / 1000);
+      if (r.i !== last) { last = r.i; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, (now - t0) / 1000);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 위아래로 움직입니다'
+    };
+  }
+}
+
+;
+var V_B4 = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 슬리브가 막대를 따라 위아래로 오갑니다' },
+      { k: 'R0', t: 'R0 회전 — 막대를 감싼 채 돌아갑니다' },
+      { k: 'R1', t: 'R1 좌우 — 좌우로 기울어집니다' },
+      { k: 'R2', t: 'R2 앞뒤 — 앞뒤로 기울어집니다' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 함께 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 스크립트 없이 기기가 스스로 움직입니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 5, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 4.2 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 2.1 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.35 * e * s(t * 1.6 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.35 * e * s(t * 1.3 * f + 1.9) : 0.5
+    } };
+  }
+  proj(x, y, z, c) {
+    var cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+    var X = x * cy - z * sy, Z = x * sy + z * cy, Y = y * cp - Z * sp;
+    Z = y * sp + Z * cp;
+    var k = c.f / (c.d + Z);
+    return [c.cx + X * k, c.cy - Y * k, Z];
+  }
+  camPos(c) {
+    var cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+    return [-c.d * cp * Math.sin(c.yaw), -c.d * sp, -c.d * cp * Math.cos(c.yaw)];
+  }
+  shade(rgb, k, a) { return 'rgba(' + rgb.map(function (v) { return Math.round(Math.min(255, v * k)); }).join(',') + ',' + (a == null ? 1 : a) + ')'; }
+  box(g, c, a, b, rgb) {
+    var self = this, L = [-0.5, 0.8, -0.6], cam = this.camPos(c);
+    var P = [[a[0],a[1],a[2]],[b[0],a[1],a[2]],[b[0],b[1],a[2]],[a[0],b[1],a[2]],[a[0],a[1],b[2]],[b[0],a[1],b[2]],[b[0],b[1],b[2]],[a[0],b[1],b[2]]];
+    var F = [[[0,1,2,3],[0,0,-1]],[[5,4,7,6],[0,0,1]],[[4,0,3,7],[-1,0,0]],[[1,5,6,2],[1,0,0]],[[3,2,6,7],[0,1,0]],[[4,5,1,0],[0,-1,0]]];
+    F.forEach(function (f) {
+      var ctr = [0,0,0]; f[0].forEach(function (i) { ctr[0] += P[i][0] / 4; ctr[1] += P[i][1] / 4; ctr[2] += P[i][2] / 4; });
+      var n = f[1];
+      if (n[0] * (cam[0] - ctr[0]) + n[1] * (cam[1] - ctr[1]) + n[2] * (cam[2] - ctr[2]) <= 0) return;
+      var lit = 0.45 + 0.55 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      g.beginPath();
+      f[0].forEach(function (i, j) { var q = self.proj(P[i][0], P[i][1], P[i][2], c); j ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); });
+      g.closePath(); g.fillStyle = self.shade(rgb, lit); g.fill();
+    });
+  }
+  /* 원기둥: 중심 C, 축 방향 d, 반지름 R, 반길이 H. back=true 면 뒤쪽 면만, false 면 앞쪽 면만 그린다 (반투명 슬리브 안에 막대가 보이게) */
+  cyl(g, c, C, d, R, H, rgb, alpha, side, capCol, mark) {
+    var self = this, cam = this.camPos(c), L = [-0.5, 0.8, -0.6];
+    var u = [d[1], -d[0], 0], ul = Math.hypot(u[0], u[1]); if (ul < 1e-4) { u = [1, 0, 0]; ul = 1; } u = [u[0] / ul, u[1] / ul, 0];
+    var v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+    var N = 32;
+    function pt(a, s) { var cs = Math.cos(a), sn = Math.sin(a); return [C[0] + s * H * d[0] + R * (u[0] * cs + v[0] * sn), C[1] + s * H * d[1] + R * (u[1] * cs + v[1] * sn), C[2] + s * H * d[2] + R * (u[2] * cs + v[2] * sn)]; }
+    for (var i = 0; i < N; i++) {
+      var a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832, am = (a0 + a1) / 2;
+      var n = [u[0] * Math.cos(am) + v[0] * Math.sin(am), u[1] * Math.cos(am) + v[1] * Math.sin(am), u[2] * Math.cos(am) + v[2] * Math.sin(am)];
+      var m = pt(am, 0), facing = n[0] * (cam[0] - m[0]) + n[1] * (cam[1] - m[1]) + n[2] * (cam[2] - m[2]) > 0;
+      if ((side === 'front') !== facing) continue;
+      var lit = 0.38 + 0.62 * Math.abs(n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      var Q = [pt(a0, -1), pt(a1, -1), pt(a1, 1), pt(a0, 1)];
+      g.beginPath(); Q.forEach(function (P, j) { var s = self.proj(P[0], P[1], P[2], c); j ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); });
+      g.closePath(); g.fillStyle = self.shade(rgb, lit, alpha); g.fill();
+    }
+    if (side === 'front' && capCol) {
+      var top = [C[0] + H * d[0], C[1] + H * d[1], C[2] + H * d[2]];
+      if (d[0] * (cam[0] - top[0]) + d[1] * (cam[1] - top[1]) + d[2] * (cam[2] - top[2]) > 0) {
+        g.beginPath();
+        for (var j = 0; j <= N; j++) { var P2 = pt(j / N * 6.2832, 1), s2 = self.proj(P2[0], P2[1], P2[2], c); j ? g.lineTo(s2[0], s2[1]) : g.moveTo(s2[0], s2[1]); }
+        g.fillStyle = capCol; g.fill();
+      }
+    }
+    if (side === 'front' && mark != null) {
+      var mk = pt(mark, 1), mk2 = pt(mark, -1), a = self.proj(mk[0], mk[1], mk[2], c), b = self.proj(mk2[0], mk2[1], mk2[2], c);
+      g.strokeStyle = '#3DDC84'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.lineWidth = 1;
+    }
+  }
+  dial(g, x, y, k, val, on, col) {
+    g.save(); g.globalAlpha = on ? 1 : 0.35;
+    g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 8; g.beginPath(); g.arc(x, y, 34, 0.75 * Math.PI, 2.25 * Math.PI); g.stroke();
+    g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = on ? 18 : 0; g.beginPath(); g.arc(x, y, 34, 0.75 * Math.PI, (0.75 + 1.5 * val) * Math.PI); g.stroke();
+    g.shadowBlur = 0; g.fillStyle = '#F2F2F5'; g.font = '700 20px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(k, x, y + 7);
+    g.restore();
+  }
+  draw(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, Hh = cv.height, self = this, p = r.p;
+    var on = function (a) { return r.k === a || r.k === 'ALL' || r.k === 'AUTO'; };
+    var cols = { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020' };
+    var hue = r.k === 'AUTO' ? '#3DDC84' : (cols[r.k] || '#8B7CFF');
+    var bg = g.createRadialGradient(W * 0.5, Hh * 0.55, 30, W * 0.5, Hh * 0.55, W * 0.72);
+    bg.addColorStop(0, '#24203A'); bg.addColorStop(0.6, '#100F17'); bg.addColorStop(1, '#050507'); g.fillStyle = bg; g.fillRect(0, 0, W, Hh);
+    var c = { yaw: -0.5 + Math.sin(t * 0.18) * 0.7, pitch: -0.16, cx: W * 0.5, cy: Hh * 0.97, f: 1120, d: 6.2 };
+    var BASE = 0.2, ROD_H = 0.95, rodC = [0, BASE + ROD_H, 0];
+    var sh = this.proj(0, 0.01, 0, c), sg = g.createRadialGradient(sh[0], sh[1], 5, sh[0], sh[1], 200);
+    sg.addColorStop(0, 'rgba(0,0,0,0.6)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sg; g.beginPath(); g.ellipse(sh[0], sh[1], 210, 60, 0, 0, 6.2832); g.fill();
+    g.strokeStyle = 'rgba(139,124,255,0.09)'; g.lineWidth = 2;
+    for (var i = -5; i <= 5; i++) {
+      var a = this.proj(i * 0.6, 0, -3, c), b = this.proj(i * 0.6, 0, 3, c), a2 = this.proj(-3, 0, i * 0.6, c), b2 = this.proj(3, 0, i * 0.6, c);
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.stroke();
+    }
+    this.box(g, c, [-0.9, 0, -0.9], [0.9, BASE, 0.9], [48, 48, 62]);
+    this.box(g, c, [-0.22, BASE, 0.9], [0.22, 3.1, 1.3], [62, 62, 78]);
+    // 슬리브 — 막대 위쪽 끝(0)에서 아래쪽(1)까지 L0 에 따라. 위가 얕음, 아래가 깊음
+    var depth = 1 - p.L0;
+    var SL_H = 0.42, yC = BASE + 2 * ROD_H - SL_H - depth * (2 * ROD_H - 2 * SL_H - 0.05);
+    var rr = (p.R1 - 0.5) * 0.7, qq = (p.R2 - 0.5) * 0.7, tw = (p.R0 - 0.5) * 5;
+    var d = [-Math.sin(rr), Math.cos(rr) * Math.cos(qq), Math.cos(rr) * Math.sin(qq)];
+    var SC = [0, yC, 0];
+    this.box(g, c, [-0.1, yC - 0.08, 0.3], [0.1, yC + 0.08, 0.95], [88, 88, 108]);
+    var top = [SC[0] + d[0] * SL_H, SC[1] + d[1] * SL_H, SC[2] + d[2] * SL_H];
+    this._trail = (this._trail || []).concat([top]).slice(-56);
+    g.save(); g.shadowColor = hue; g.shadowBlur = 20;
+    this._trail.forEach(function (P, j, arr) {
+      if (!j) return; var a = self.proj(P[0], P[1], P[2], c), b = self.proj(arr[j - 1][0], arr[j - 1][1], arr[j - 1][2], c);
+      g.strokeStyle = hue; g.globalAlpha = j / arr.length * 0.6; g.lineWidth = 2 + j / arr.length * 7; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    });
+    g.restore();
+    // 슬리브 뒤쪽 면 → 막대 → 슬리브 앞쪽 면(반투명) 순서로 그려 막대가 안에 보이게 한다
+    this.cyl(g, c, SC, d, 0.33, SL_H, [91, 79, 204], 0.85, 'back');
+    this.cyl(g, c, rodC, [0, 1, 0], 0.15, ROD_H, [190, 186, 205], 1, 'back');
+    this.cyl(g, c, rodC, [0, 1, 0], 0.15, ROD_H, [190, 186, 205], 1, 'front', '#E4E1F0');
+    g.save(); g.shadowColor = hue; g.shadowBlur = 34;
+    this.cyl(g, c, SC, d, 0.33, SL_H, [139, 124, 255], 0.55, 'front', 'rgba(201,192,255,0.55)', tw);
+    g.restore();
+    // 깊이 눈금
+    var gx = this.proj(0.75, BASE, -0.2, c), gTop = this.proj(0.75, BASE + 2 * ROD_H, -0.2, c);
+    g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 3; g.beginPath(); g.moveTo(gx[0], gx[1]); g.lineTo(gTop[0], gTop[1]); g.stroke();
+    for (var m = 0; m <= 10; m++) { var yy = gx[1] + (gTop[1] - gx[1]) * m / 10; g.beginPath(); g.moveTo(gx[0], yy); g.lineTo(gx[0] + (m % 5 ? 10 : 18), yy); g.stroke(); }
+    var my = gTop[1] + (gx[1] - gTop[1]) * depth * 0.9;
+    g.fillStyle = cols.L0; g.beginPath(); g.moveTo(gx[0] - 4, my); g.lineTo(gx[0] - 22, my - 11); g.lineTo(gx[0] - 22, my + 11); g.fill();
+    g.fillStyle = '#C9C0FF'; g.font = '600 20px Inter, sans-serif'; g.textAlign = 'left';
+    g.fillText('깊이 ' + Math.round(depth * 100) + '%', gx[0] + 26, my + 7);
+    g.fillStyle = '#9A9AAB'; g.font = '500 18px Inter, sans-serif'; g.fillText('기준 막대', gTop[0] + 26, gTop[1] + 6);
+    var prev = this._lastTop || top; this._lastTop = top;
+    var sp = Math.hypot(top[0] - prev[0], top[1] - prev[1], top[2] - prev[2]);
+    this._parts = (this._parts || []).filter(function (o) { return o.life > 0; });
+    if (sp > 0.012) for (var n = 0; n < 3; n++) this._parts.push({ p: top.slice(), v: [(Math.random() - 0.5) * 0.04, Math.random() * 0.03, (Math.random() - 0.5) * 0.04], life: 1 });
+    this._parts.forEach(function (o) {
+      o.p[0] += o.v[0]; o.p[1] += o.v[1]; o.p[2] += o.v[2]; o.life -= 0.025;
+      var q = self.proj(o.p[0], o.p[1], o.p[2], c);
+      g.fillStyle = hue; g.globalAlpha = Math.max(0, o.life); g.beginPath(); g.arc(q[0], q[1], 3 + o.life * 3, 0, 6.2832); g.fill();
+    });
+    g.globalAlpha = 1;
+    ['L0', 'R0', 'R1', 'R2'].forEach(function (k, j) { self.dial(g, 64 + j * 92, Hh - 56, k, p[k], on(k), cols[k]); });
+    g.fillStyle = hue; g.font = '700 30px Inter, sans-serif'; g.textAlign = 'right';
+    g.fillText(r.k === 'AUTO' ? '● AUTO' : (r.k === 'ALL' ? '● 4축 스크립트' : '● ' + r.k + ' 스크립트'), W - 36, 56);
+    var vg = g.createRadialGradient(W / 2, Hh / 2, Hh * 0.42, W / 2, Hh / 2, W * 0.62);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)'); g.fillStyle = vg; g.fillRect(0, 0, W, Hh);
+  }
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var t = (now - t0) / 1000, r = self.sim(t);
+      if (r.i !== last) { last = r.i; self.setState({ cap: self.phases()[r.i].t }); }
+      self.draw(self._cv, r, t);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setCv: function (el) { self._cv = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 슬리브가 막대를 따라 위아래로 오갑니다'
+    };
+  }
+}
+
+;['B4','A1','A2','A3','B1','B2','B3','C1','C2','C3'].forEach(function (k) {
+  var C = window['V_' + k] || eval('V_' + k), inst = new C();
+  inst._cv = document.getElementById('cv-' + k);
+  var cap = document.getElementById('cap-' + k);
+  inst._onState = function () { cap.textContent = inst.state.cap; };
+  inst.componentDidMount();
+});
+</script></body></html>

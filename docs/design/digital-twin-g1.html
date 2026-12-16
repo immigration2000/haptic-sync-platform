@@ -1,0 +1,291 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>G1 디지털 트윈 — 마네킹</title></head><body style="margin:0;background:#0E0E14;display:flex;justify-content:center;font-family:Inter,sans-serif">
+<div style="width: 1280px; height: 800px; box-sizing: border-box; padding: 20px; background: #0E0E14; color: #F2F2F5; font-family: Inter, 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">G1 · 디지털 트윈 — 마네킹</h1>
+<span style="font-size: 13px; color: #9A9AAB">일반값: 왕복 120 mm · 회전 ±90° · 좌우 ±30° · 앞뒤 ±30°</span>
+</div>
+<div style="display: grid; grid-template-columns: 818px 410px; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; color: #9A9AAB">마네킹 — 기기 움직임을 몸으로 보여 줌</span>
+<canvas id="ca" width="1580" height="980" style="width: 818px; height: 490px; border-radius: 12px; background: #09090D; display: block" aria-label="기기 움직임에 맞춰 움직이는 모션 좌석 위 마네킹"></canvas>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; color: #9A9AAB">단면도 — 정확한 값</span>
+<canvas id="cb" width="780" height="980" style="width: 410px; height: 490px; border-radius: 12px; background: #09090D; display: block" aria-label="슬리브와 기준 막대 단면도와 현재 값"></canvas>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; color: #9A9AAB">다음 움직임 — 앞으로 3초 (흰 선이 지금)</span>
+<canvas id="cc" width="2480" height="240" style="width: 1240px; height: 120px; border-radius: 12px; background: #09090D; display: block" aria-label="앞으로 3초 동안의 축별 움직임"></canvas>
+</div>
+<p style="margin: 0; font-size: 15px; color: #D4D4E0"><span id="cap"></span></p>
+</div>
+<script>class DCLogic{constructor(){this.state={};}setState(o){Object.assign(this.state,o);document.getElementById("cap").textContent=this.state.cap;}}
+
+var V = class extends DCLogic {
+  phases() {
+    return [
+      { k: 'L0', t: 'L0 왕복 — 실물 기기와 화면이 같은 깊이로 오르내립니다' },
+      { k: 'R0', t: 'R0 회전 — 슬리브가 제자리에서 돕니다 (최대 ±90°)' },
+      { k: 'R1', t: 'R1 좌우 — 왼쪽·오른쪽으로 기울어집니다 (최대 ±30°)' },
+      { k: 'R2', t: 'R2 앞뒤 — 손님 쪽·안쪽으로 기울어집니다 (최대 ±30°)' },
+      { k: 'ALL', t: '4축 동시 — 스크립트가 모든 방향을 함께 움직입니다' },
+      { k: 'AUTO', t: 'AUTO — 기기가 스스로 움직여 화면은 대략적인 모습만 보여 줍니다' }
+    ];
+  }
+  sim(t) {
+    var PH = this.phases(), D = 6, i = Math.floor(t / D) % PH.length, u = t % D, k = PH[i].k;
+    var e = Math.max(0, Math.min(1, u / 0.6, (D - u) / 0.6)), s = Math.sin;
+    var on = function (a) { return k === a || k === 'ALL' || k === 'AUTO'; };
+    var f = k === 'AUTO' ? 1.6 : 1;
+    return { i: i, k: k, u: u, p: {
+      L0: on('L0') ? 0.5 + 0.45 * e * s(t * 3.4 * f) : 0.5,
+      R0: on('R0') ? 0.5 + 0.45 * e * s(t * 1.8 * f + 1) : 0.5,
+      R1: on('R1') ? 0.5 + 0.45 * e * s(t * 1.4 * f + 0.7) : 0.5,
+      R2: on('R2') ? 0.5 + 0.45 * e * s(t * 1.1 * f + 1.9) : 0.5
+    } };
+  }
+  cols() { return { L0: '#8B7CFF', R0: '#3DDC84', R1: '#4AA3FF', R2: '#FFB020', AUTO: '#3DDC84', ALL: '#C9C0FF' }; }
+  vals(p) { return { depth: Math.round((1 - p.L0) * 120), rot: Math.round((p.R0 - 0.5) * 180), roll: Math.round((p.R1 - 0.5) * 60), pitch: Math.round((p.R2 - 0.5) * 60) }; }
+  proj(x, y, z, c) {
+    var cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+    y = y - (c.ty || 0);   // 카메라가 바라보는 높이
+    var X = x * cy - z * sy, Z = x * sy + z * cy, Y = y * cp - Z * sp;
+    Z = y * sp + Z * cp;
+    var k = c.f / (c.d + Z);
+    return [c.cx + X * k, c.cy - Y * k, Z];
+  }
+  camPos(c) { var cp = Math.cos(c.pitch), sp = Math.sin(c.pitch); return [-c.d * cp * Math.sin(c.yaw), -c.d * sp + (c.ty || 0), -c.d * cp * Math.cos(c.yaw)]; }
+  shade(rgb, k, a) { return 'rgba(' + rgb.map(function (v) { return Math.round(Math.min(255, v * k)); }).join(',') + ',' + (a == null ? 1 : a) + ')'; }
+  box(g, c, a, b, rgb, al) {
+    var self = this, L = [-0.5, 0.8, -0.6], cam = this.camPos(c);
+    var P = [[a[0],a[1],a[2]],[b[0],a[1],a[2]],[b[0],b[1],a[2]],[a[0],b[1],a[2]],[a[0],a[1],b[2]],[b[0],a[1],b[2]],[b[0],b[1],b[2]],[a[0],b[1],b[2]]];
+    var F = [[[0,1,2,3],[0,0,-1]],[[5,4,7,6],[0,0,1]],[[4,0,3,7],[-1,0,0]],[[1,5,6,2],[1,0,0]],[[3,2,6,7],[0,1,0]],[[4,5,1,0],[0,-1,0]]];
+    F.forEach(function (f) {
+      var ctr = [0,0,0]; f[0].forEach(function (i) { ctr[0] += P[i][0] / 4; ctr[1] += P[i][1] / 4; ctr[2] += P[i][2] / 4; });
+      var n = f[1];
+      if (n[0] * (cam[0] - ctr[0]) + n[1] * (cam[1] - ctr[1]) + n[2] * (cam[2] - ctr[2]) <= 0) return;
+      var lit = 0.45 + 0.55 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      g.beginPath();
+      f[0].forEach(function (i, j) { var q = self.proj(P[i][0], P[i][1], P[i][2], c); j ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); });
+      g.closePath(); g.fillStyle = self.shade(rgb, lit, al); g.fill();
+    });
+  }
+  sleeve(g, c, C, d, R, H, rgb, al, mark) {
+    var self = this, cam = this.camPos(c), L = [-0.5, 0.8, -0.6];
+    var u = [d[1], -d[0], 0], ul = Math.hypot(u[0], u[1]) || 1; u = [u[0] / ul, u[1] / ul, 0];
+    var v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]], N = 32;
+    function pt(a, s) { var cs = Math.cos(a), sn = Math.sin(a); return [C[0] + s * H * d[0] + R * (u[0] * cs + v[0] * sn), C[1] + s * H * d[1] + R * (u[1] * cs + v[1] * sn), C[2] + s * H * d[2] + R * (u[2] * cs + v[2] * sn)]; }
+    for (var i = 0; i < N; i++) {
+      var a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832, am = (a0 + a1) / 2;
+      var n = [u[0] * Math.cos(am) + v[0] * Math.sin(am), u[1] * Math.cos(am) + v[1] * Math.sin(am), u[2] * Math.cos(am) + v[2] * Math.sin(am)];
+      var m = pt(am, 0);
+      if (n[0] * (cam[0] - m[0]) + n[1] * (cam[1] - m[1]) + n[2] * (cam[2] - m[2]) <= 0) continue;
+      var lit = 0.4 + 0.6 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      var Q = [pt(a0, -1), pt(a1, -1), pt(a1, 1), pt(a0, 1)];
+      g.beginPath(); Q.forEach(function (P, j) { var s = self.proj(P[0], P[1], P[2], c); j ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); });
+      g.closePath(); g.fillStyle = self.shade(rgb, lit, al); g.fill(); g.strokeStyle = g.fillStyle; g.stroke();
+    }
+    var top = [C[0] + H * d[0], C[1] + H * d[1], C[2] + H * d[2]];
+    if (d[0] * (cam[0] - top[0]) + d[1] * (cam[1] - top[1]) + d[2] * (cam[2] - top[2]) > 0) {
+      g.beginPath(); for (var j = 0; j <= N; j++) { var P2 = pt(j / N * 6.2832, 1), s2 = self.proj(P2[0], P2[1], P2[2], c); j ? g.lineTo(s2[0], s2[1]) : g.moveTo(s2[0], s2[1]); }
+      g.fillStyle = 'rgba(201,192,255,' + al + ')'; g.fill();
+    }
+    var mk = pt(mark, 1), mk2 = pt(mark, -1), a = self.proj(mk[0], mk[1], mk[2], c), b = self.proj(mk2[0], mk2[1], mk2[2], c);
+    g.strokeStyle = 'rgba(61,220,132,' + al + ')'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.lineWidth = 1;
+    return top;
+  }
+  tag(g, x, y, tx, ty, text, col, on) {
+    g.save(); g.globalAlpha = on ? 1 : 0.35;
+    g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); g.stroke();
+    g.fillStyle = col; g.beginPath(); g.arc(x, y, 6, 0, 6.2832); g.fill();
+    g.font = '700 26px Inter, sans-serif'; var w = g.measureText(text).width + 28;
+    g.fillStyle = '#16151F'; g.fillRect(tx, ty - 22, w, 44);
+    g.strokeStyle = col; g.strokeRect(tx, ty - 22, w, 44);
+    g.fillStyle = '#F2F2F5'; g.textAlign = 'left'; g.fillText(text, tx + 14, ty + 9);
+    g.restore();
+  }
+  // 두 마디 IK — 시작점 A, 목표 C, 마디 길이 l1·l2 는 절대 바뀌지 않는다. hint 쪽으로 관절이 굽는다.
+  //   닿지 않으면(너무 멀면) 끝점이 목표 쪽으로 최대한 뻗은 곳에 멈춘다 (예: 좌석이 올라가면 발뒤꿈치가 살짝 뜬다)
+  ik(A, C, l1, l2, hint) {
+    var dx = C[0] - A[0], dy = C[1] - A[1], dz = C[2] - A[2], d = Math.hypot(dx, dy, dz) || 1e-6;
+    var ux = dx / d, uy = dy / d, uz = dz / d;
+    var dd = Math.max(Math.abs(l1 - l2) + 1e-3, Math.min(l1 + l2 - 1e-3, d));
+    var E = [A[0] + ux * dd, A[1] + uy * dd, A[2] + uz * dd];
+    var a = (l1 * l1 - l2 * l2 + dd * dd) / (2 * dd), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+    var hd = hint[0] * ux + hint[1] * uy + hint[2] * uz;
+    var px = hint[0] - hd * ux, py = hint[1] - hd * uy, pz = hint[2] - hd * uz, pl = Math.hypot(px, py, pz) || 1;
+    var K = [A[0] + ux * a + px / pl * h, A[1] + uy * a + py / pl * h, A[2] + uz * a + pz / pl * h];
+    return { k: K, e: E };
+  }
+  // 축마다 가장 잘 보이는 시점 — 장면이 바뀌면 카메라가 부드럽게 옮겨 간다
+  view(r, t) {
+    var V = {
+      L0:  { yaw: 1.5,  pitch: -0.12, name: '옆에서 — 오르내림이 잘 보이는 방향' },
+      R0:  { yaw: 0.5,  pitch: -0.95, name: '위에서 — 회전이 잘 보이는 방향' },
+      R1:  { yaw: 0.0,  pitch: -0.12, name: '정면에서 — 좌우 기울기가 잘 보이는 방향' },
+      R2:  { yaw: 1.5,  pitch: -0.12, name: '옆에서 — 앞뒤 기울기가 잘 보이는 방향' },
+      ALL: { yaw: 0.75 + Math.sin(t * 0.25) * 0.35, pitch: -0.3, name: '대각선에서 — 4축 전체' },
+      AUTO:{ yaw: 0.75 + Math.sin(t * 0.25) * 0.35, pitch: -0.3, name: '대각선에서 — AUTO' }
+    }[r.k];
+    var cur = this._view || { yaw: V.yaw, pitch: V.pitch };
+    cur.yaw += (V.yaw - cur.yaw) * 0.06; cur.pitch += (V.pitch - cur.pitch) * 0.06;
+    this._view = cur;
+    return { yaw: cur.yaw, pitch: cur.pitch, name: V.name };
+  }
+  rig(p) {
+    var lift = (p.L0 - 0.5) * 0.3, tw = (p.R0 - 0.5) * 0.9, rl = (p.R1 - 0.5) * 0.6, pt = (p.R2 - 0.5) * 0.6;
+    var O = [0, 0.84 + lift, 0];   // 앉은 골반 높이 = 정강이 + 발목 + 방석 (표준 비율)
+    var T = function (v, k) {
+      k = k == null ? 1 : k;
+      var x = v[0], y = v[1], z = v[2], a = tw * k, b = rl * k, q = pt * k;
+      var x1 = x * Math.cos(a) + z * Math.sin(a), z1 = -x * Math.sin(a) + z * Math.cos(a);
+      var x2 = x1 * Math.cos(b) - y * Math.sin(b), y2 = x1 * Math.sin(b) + y * Math.cos(b);
+      var y3 = y2 * Math.cos(q) - z1 * Math.sin(q), z3 = y2 * Math.sin(q) + z1 * Math.cos(q);
+      return [O[0] + x2, O[1] + y3, O[2] + z3];
+    };
+    return { O: O, T: T };
+  }
+  limb(g, c, A, B, w, col) {
+    var a = this.proj(A[0], A[1], A[2], c), b = this.proj(B[0], B[1], B[2], c);
+    var k = c.f / (c.d + (a[2] + b[2]) / 2);
+    g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = w * k; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    return (a[2] + b[2]) / 2;
+  }
+  ball(g, c, P, rad, col) {
+    var a = this.proj(P[0], P[1], P[2], c), k = c.f / (c.d + a[2]);
+    g.fillStyle = col; g.beginPath(); g.arc(a[0], a[1], rad * k, 0, 6.2832); g.fill();
+  }
+  disc(g, c, rg, rad, y, col) {
+    g.beginPath();
+    for (var i = 0; i <= 32; i++) { var a = i / 32 * 6.2832, P = rg.T([Math.cos(a) * rad, y, Math.sin(a) * rad]), q = this.proj(P[0], P[1], P[2], c); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }
+    g.fillStyle = col; g.fill();
+  }
+  drawTwin(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, H = cv.height, self = this, C = this.cols(), p = r.p;
+    var auto = r.k === 'AUTO', al = auto ? 0.5 : 1;
+    var on = function (a) { return r.k === a || r.k === 'ALL' || r.k === 'AUTO'; };
+    var hue = auto ? C.AUTO : (C[r.k] || C.L0);
+    var bg = g.createRadialGradient(W * 0.5, H * 0.55, 30, W * 0.5, H * 0.55, W * 0.7);
+    bg.addColorStop(0, '#24203A'); bg.addColorStop(0.6, '#100F17'); bg.addColorStop(1, '#06060A'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    var vw = this.view(r, t), c = { yaw: vw.yaw, pitch: vw.pitch, cx: W * 0.5, cy: H * 0.5, f: 1350, d: 5.2, ty: 0.95 };
+    var rg = this.rig(p), O = rg.O;
+    var sh = this.proj(0, 0.125, 0, c), sg = g.createRadialGradient(sh[0], sh[1], 5, sh[0], sh[1], 220);
+    sg.addColorStop(0, 'rgba(0,0,0,0.6)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sg; g.beginPath(); g.ellipse(sh[0], sh[1], 230, 66, 0, 0, 6.2832); g.fill();
+    this.box(g, c, [-1.1, 0, -1.1], [1.1, 0.12, 1.1], [46, 46, 60]);
+    this.limb(g, c, [0, 0.12, 0], [O[0], O[1] - 0.1, O[2]], 0.16, '#3A3A4E');
+    g.save(); g.globalAlpha = al; g.shadowColor = hue; g.shadowBlur = 36;
+    this.disc(g, c, rg, 0.55, -0.06, '#4A40A8'); this.disc(g, c, rg, 0.55, 0, hue);
+    g.restore();
+    var head = rg.T([0, 0.89, 0], 0.5);
+    var hipL = rg.T([-0.11, 0, 0]), hipR = rg.T([0.11, 0, 0]);
+    var chest = rg.T([0, 0.45, 0], 0.7), neck = rg.T([0, 0.7, 0], 0.6);
+    var shL = rg.T([-0.23, 0.6, 0], 0.7), shR = rg.T([0.23, 0.6, 0], 0.7);
+    // 표준 비율 — 다리: 허벅지 0.54 · 정강이 0.54 (발목은 바닥 위 0.086) / 팔: 위팔 0.41 · 아래팔 0.32, 손은 허벅지 위
+    var lgL = this.ik(hipL, [-0.13, 0.206, -0.5], 0.54, 0.54, [0, 0.4, -1]), lgR = this.ik(hipR, [0.13, 0.206, -0.5], 0.54, 0.54, [0, 0.4, -1]);
+    var kneeL = lgL.k, ftL = lgL.e, kneeR = lgR.k, ftR = lgR.e;
+    var onThigh = function (H, K, s) { return [H[0] + (K[0] - H[0]) * 0.5 + s * 0.03, H[1] + (K[1] - H[1]) * 0.5 + 0.08, H[2] + (K[2] - H[2]) * 0.5]; };
+    var hdLt = onThigh(hipL, kneeL, -1), hdRt = onThigh(hipR, kneeR, 1);
+    var amL = this.ik(shL, hdLt, 0.41, 0.32, [-0.7, 0, 0.6]), amR = this.ik(shR, hdRt, 0.41, 0.32, [0.7, 0, 0.6]);
+    var elL = amL.k, hdL = amL.e, elR = amR.k, hdR = amR.e;
+    var toe = function (F) { return [F[0], F[1] - 0.07, F[2] - 0.17]; }, fingers = function (Hd, K) { var dx = K[0] - Hd[0], dy = K[1] - Hd[1], dz = K[2] - Hd[2], l = Math.hypot(dx, dy, dz) || 1; return [Hd[0] + dx / l * 0.12, Hd[1] + dy / l * 0.12, Hd[2] + dz / l * 0.12]; };
+    var parts = [[hipL, kneeL, 0.13], [kneeL, ftL, 0.1], [ftL, toe(ftL), 0.07], [hipR, kneeR, 0.13], [kneeR, ftR, 0.1], [ftR, toe(ftR), 0.07], [hipL, hipR, 0.16], [rg.T([0, 0.05, 0]), chest, 0.24], [chest, neck, 0.2], [neck, rg.T([0, 0.78, 0], 0.55), 0.08], [shL, elL, 0.085], [elL, hdL, 0.07], [hdL, fingers(hdL, kneeL), 0.06], [shR, elR, 0.085], [elR, hdR, 0.07], [hdR, fingers(hdR, kneeR), 0.06], [shL, shR, 0.11]];
+    var cam = this.camPos(c);
+    g.save(); g.globalAlpha = al;
+    parts.map(function (q) { var m = [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2, (q[0][2] + q[1][2]) / 2]; return { q: q, d: Math.hypot(m[0] - cam[0], m[1] - cam[1], m[2] - cam[2]) }; })
+      .sort(function (a, b) { return b.d - a.d; })
+      .forEach(function (o) { var k = Math.max(0.5, Math.min(1, 1.6 - o.d / 6)); self.limb(g, c, o.q[0], o.q[1], o.q[2], self.shade([226, 224, 242], k)); });
+    [kneeL, kneeR, shL, shR, elL, elR].forEach(function (P) { self.ball(g, c, P, 0.055, '#B9B4D8'); });
+    var hp = this.proj(head[0], head[1], head[2], c), hk = c.f / (c.d + hp[2]);
+    var hgr = g.createRadialGradient(hp[0] - 0.05 * hk, hp[1] - 0.05 * hk, 2, hp[0], hp[1], 0.14 * hk);
+    hgr.addColorStop(0, '#FFFFFF'); hgr.addColorStop(1, '#9C97C0'); g.fillStyle = hgr; g.beginPath(); g.arc(hp[0], hp[1], 0.14 * hk, 0, 6.2832); g.fill();
+    g.restore();
+    g.fillStyle = '#C9C0FF'; g.font = '600 26px Inter, sans-serif'; g.textAlign = 'center'; g.fillText('보는 방향 · ' + vw.name, W / 2, 44);
+    // 축 이름표 — 좌석(L0·R0)과 몸통(R1·R2)에 연결
+    var seatF = rg.T([0, 0, -0.55]), seatR = rg.T([0.55, 0, 0]), sF = this.proj(seatF[0], seatF[1], seatF[2], c), sR = this.proj(seatR[0], seatR[1], seatR[2], c);
+    var cp = this.proj(chest[0], chest[1], chest[2], c), np = this.proj(neck[0], neck[1], neck[2], c);
+    this.tag(g, sR[0], sR[1], W - 330, 200, 'R0 회전 ⟳', C.R0, on('R0'));
+    this.tag(g, sF[0], sF[1], W - 330, 90, 'L0 오르내림 ↕', C.L0, on('L0'));
+    this.tag(g, np[0], np[1], 40, 90, '↔ R1 좌우', C.R1, on('R1'));
+    this.tag(g, cp[0], cp[1], 40, 200, '↗ R2 앞뒤', C.R2, on('R2'));
+    if (auto) {
+      g.fillStyle = C.AUTO; g.font = '800 40px Inter, sans-serif'; g.textAlign = 'center';
+      g.fillText('AUTO · 기기가 스스로 움직이는 중', W / 2, H - 60);
+      g.font = '500 24px Inter, sans-serif'; g.fillStyle = '#9A9AAB'; g.fillText('실제 위치는 기기만 압니다 — 화면은 대략적인 모습', W / 2, H - 24);
+    }
+  }
+  drawCut(cv, r) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, H = cv.height, p = r.p, C = this.cols(), V = this.vals(p), auto = r.k === 'AUTO';
+    g.fillStyle = '#09090D'; g.fillRect(0, 0, W, H);
+    var cx = W * 0.33, base = 520, shaftH = 400, shaftW = 56;
+    g.fillStyle = '#2A2936'; g.fillRect(cx - 120, base, 240, 16);
+    g.fillStyle = '#BEBACD'; g.beginPath(); g.moveTo(cx - shaftW / 2, base); g.lineTo(cx - shaftW / 2, base - shaftH + 28); g.arc(cx, base - shaftH + 28, shaftW / 2, Math.PI, 0); g.lineTo(cx + shaftW / 2, base); g.closePath(); g.fill();
+    var depth = 1 - p.L0, slH = 220, slW = 120;
+    var yTop = base - shaftH - 20 + depth * (shaftH - slH + 10);
+    g.save(); g.translate(cx, yTop + slH / 2); g.rotate((p.R2 - 0.5) * 1.05); g.globalAlpha = auto ? 0.4 : 1;
+    g.strokeStyle = C.L0; g.lineWidth = 10; g.strokeRect(-slW / 2, -slH / 2, slW, slH);
+    g.fillStyle = 'rgba(139,124,255,0.22)'; g.fillRect(-slW / 2, -slH / 2, slW, slH);
+    g.restore();
+    g.strokeStyle = 'rgba(255,255,255,0.3)'; g.lineWidth = 2; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(cx + 90, base - shaftH); g.lineTo(cx + 90, base); g.stroke(); g.setLineDash([]);
+    g.fillStyle = C.L0; g.beginPath(); g.moveTo(cx + 84, yTop + slH); g.lineTo(cx + 108, yTop + slH - 12); g.lineTo(cx + 108, yTop + slH + 12); g.fill();
+    g.fillStyle = '#9A9AAB'; g.font = '500 22px Inter, sans-serif'; g.textAlign = 'center'; g.fillText('옆에서 자른 모습', cx, 40);
+    var fx = W * 0.8, fy = 300;
+    g.fillStyle = '#9A9AAB'; g.fillText('앞에서', fx, 40);
+    g.save(); g.translate(fx, fy); g.rotate((p.R1 - 0.5) * 1.05); g.globalAlpha = auto ? 0.4 : 1;
+    g.strokeStyle = C.R1; g.lineWidth = 8; g.strokeRect(-36, -110, 72, 220);
+    g.restore();
+    g.strokeStyle = 'rgba(255,255,255,0.2)'; g.beginPath(); g.moveTo(fx, fy - 150); g.lineTo(fx, fy + 150); g.stroke();
+    var rows = [['깊이', auto ? '—' : V.depth + ' mm', ' / 120', C.L0], ['회전', auto ? '—' : (V.rot > 0 ? '+' : '') + V.rot + '°', ' / ±90', C.R0], ['좌우', auto ? '—' : (V.roll > 0 ? '+' : '') + V.roll + '°', ' / ±30', C.R1], ['앞뒤', auto ? '—' : (V.pitch > 0 ? '+' : '') + V.pitch + '°', ' / ±30', C.R2]];
+    rows.forEach(function (o, j) {
+      var y = 620 + j * 86;
+      g.fillStyle = o[3]; g.fillRect(40, y - 28, 10, 50);
+      g.fillStyle = '#9A9AAB'; g.font = '600 28px Inter, sans-serif'; g.textAlign = 'left'; g.fillText(o[0], 70, y + 10);
+      g.fillStyle = '#FFFFFF'; g.font = '800 44px Inter, sans-serif'; g.textAlign = 'right'; g.fillText(o[1], W - 150, y + 14);
+      g.fillStyle = '#6A6A7C'; g.font = '500 24px Inter, sans-serif'; g.textAlign = 'left'; g.fillText(o[2], W - 140, y + 12);
+    });
+  }
+  drawNext(cv, r, t) {
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, H = cv.height, C = this.cols(), self = this;
+    g.fillStyle = '#09090D'; g.fillRect(0, 0, W, H);
+    var px = W * 0.12, span = 3, ks = ['L0', 'R0', 'R1', 'R2'], lh = H / 4;
+    ks.forEach(function (k, j) {
+      var y0 = j * lh;
+      g.fillStyle = C[k]; g.font = '700 26px Inter, sans-serif'; g.textAlign = 'left'; g.fillText(k, 16, y0 + lh / 2 + 9);
+      g.strokeStyle = C[k]; g.lineWidth = 4; g.beginPath();
+      for (var x = px - 160; x <= W; x += 8) {
+        var tt = Math.max(0, t + (x - px) / (W - px) * span), s = self.sim(tt);
+        var v = s.p[k], y = y0 + lh - 8 - v * (lh - 16);
+        g.globalAlpha = s.k === 'AUTO' ? 0.25 : (x < px ? 0.35 : 1);
+        x === px - 160 ? g.moveTo(x, y) : g.lineTo(x, y);
+      }
+      g.stroke(); g.globalAlpha = 1;
+    });
+    g.strokeStyle = '#FFFFFF'; g.lineWidth = 4; g.beginPath(); g.moveTo(px, 0); g.lineTo(px, H); g.stroke();
+  }
+  componentDidMount() {
+    var self = this, t0 = performance.now(), last = -1;
+    var loop = function (now) {
+      if (self._dead) return;
+      var t = (now - t0) / 1000, r = self.sim(t);
+      if (r.i !== last) { last = r.i; self.setState({ cap: self.phases()[r.i].t }); }
+      self.drawTwin(self._a, r, t); self.drawCut(self._b, r); self.drawNext(self._c, r, t);
+      self._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { this._dead = true; cancelAnimationFrame(this._raf); }
+  renderVals() {
+    var self = this;
+    return {
+      setA: function (el) { self._a = el; },
+      setB: function (el) { self._b = el; },
+      setC: function (el) { self._c = el; },
+      caption: (this.state && this.state.cap) || 'L0 왕복 — 실물 기기와 화면이 같은 깊이로 오르내립니다'
+    };
+  }
+}
+
+;var i=new V();i._a=document.getElementById("ca");i._b=document.getElementById("cb");i._c=document.getElementById("cc");i.componentDidMount();</script></body></html>
