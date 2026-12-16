@@ -4,6 +4,7 @@ const { stmts } = require('../db');
 const { requireAgeVerified } = require('../middleware/auth');
 const { videoAccess } = require('../access');
 const vrConfig = require('../vr_config');
+const contentDocs = require('../content_docs');
 
 /* ── 통합 영상 카탈로그 ───────────────────────────────────────────
  * 전체 영상(사이트 VOD/VR + 스트리머 업로드)을 한 목록으로 합치고
@@ -148,6 +149,7 @@ router.get('/play/:id', requireAgeVerified, (req, res) => {
     res.render('content/player', {
         title: item.title, item,
         vrDefaults: item.type === 'vr' ? vrConfig.get() : null,
+        docs: contentDocs.forItem(item),           // 심의·등급 서류 (certs/<영상이름>.json 이 있을 때만)
     });
 });
 

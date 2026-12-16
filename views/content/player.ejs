@@ -56,6 +56,31 @@
                 <h1 class="player-title"><%= item.title %></h1>
                 <div class="player-creator"><%= item.creator %></div>
                 <p class="text-dim mt-4"><%= item.description %></p>
+
+                <% if (typeof docs !== 'undefined' && docs.length) { %>
+                <!-- 심의·등급 서류 — server/content_docs.js (certs/<영상이름>.json 이 있을 때만) -->
+                <section class="content-docs" aria-label="심의 서류">
+                    <div class="content-docs-head">
+                        <span>✅ 심의 서류</span>
+                        <span class="text-faint">심의 기관이 발급한 서류입니다 · 눌러서 크게 보기</span>
+                    </div>
+                    <div class="content-docs-list">
+                        <% docs.forEach((d) => { %>
+                        <figure class="content-doc">
+                            <a href="<%= d.img %>" target="_blank" rel="noopener" title="크게 보기">
+                                <img src="<%= d.img %>" alt="<%= d.issuer %> <%= d.title %>" loading="lazy">
+                            </a>
+                            <figcaption>
+                                <b><%= d.issuer %></b>
+                                <span><%= d.title %></span>
+                                <span class="mono"><% if (d.no) { %>번호 <%= d.no %><% } %><% if (d.result) { %> · <%= d.result %><% } %><% if (d.date) { %> · <%= d.date %><% } %></span>
+                                <% if (d.pdf) { %><a href="<%= d.pdf %>" target="_blank" rel="noopener">원본 PDF</a><% } %>
+                            </figcaption>
+                        </figure>
+                        <% }) %>
+                    </div>
+                </section>
+                <% } %>
             </div>
         </div>
 
@@ -156,6 +181,22 @@
     </div>
 </section>
 
+<% if (typeof docs !== 'undefined' && docs.length) { %>
+<style>
+    .content-docs { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-soft); }
+    .content-docs-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 12px; font-size: 14px; font-weight: 700; }
+    .content-docs-head .text-faint { font-size: 12px; font-weight: 400; }
+    .content-docs-list { display: flex; flex-wrap: wrap; gap: 14px; }
+    .content-doc { margin: 0; display: flex; gap: 12px; align-items: flex-start; max-width: 420px; flex: 1 1 280px; min-width: 0;
+                   background: var(--bg-2, rgba(255,255,255,.03)); border-radius: 10px; padding: 10px; }
+    .content-doc > a { flex: none; }
+    .content-doc img { display: block; width: 96px; height: auto; border-radius: 4px; background: #fff; }
+    .content-doc figcaption { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 12px; color: var(--tx-2); line-height: 1.45; }
+    .content-doc figcaption b { color: var(--tx-1, #fff); font-size: 13px; }
+    .content-doc figcaption .mono { font-size: 11px; color: var(--tx-3); overflow-wrap: anywhere; }
+    .content-doc figcaption a { font-size: 12px; text-decoration: underline; color: var(--tx-2); margin-top: 2px; }
+</style>
+<% } %>
 <% if (item.type === 'vr') { %>
 <style>
     .vr-stage { position: relative; background: #000; aspect-ratio: 16/9; overflow: hidden; border-radius: 12px; }
