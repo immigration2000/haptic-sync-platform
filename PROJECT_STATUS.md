@@ -498,6 +498,7 @@ MiraPlay AiO 'Gesture Sync' Auto 모드를 웹으로 옮긴 1단계. 주소 `/su
 | 폰 better-sqlite3/bcrypt 네이티브 빌드 실패 (Node 26, NDK 없음) | `node:sqlite` 어댑터 + bcryptjs |
 | `pkill -f "node server/app"`가 SSH 세션까지 종료 | `'server/app.js'` 패턴 사용 |
 | nohup이 SSH 종료 시 같이 죽음 | `setsid` 완전 분리 |
+| 새 SSD 로 옮긴 SSH 키가 `Load key ...: Permission denied` (2026-12-16) | 옛 SSD 에서 관리자 권한으로 복사하며 상속을 끊어 **파일 ACL 이 비었다**. `icacls <파일> /grant:r PC\Dev:F SYSTEM:F Administrators:F` — 본인·SYSTEM·관리자만. 키 `C:\Users\Dev\.ssh\id_ed25519` |
 | 결제 팝업 항상 표시 + 확인버튼 무반응 | `.ps-modal-backdrop[hidden]{display:none!important}` |
 | 재연결 시 오프라인 표시 | 시그널링 available/busy 모델 재작성 + 풀 복귀 |
 | 업로드 http 000 (행) | Windows curl이 Git Bash `/tmp` 경로 못읽음 → 절대경로로 해결 (코드 정상) |

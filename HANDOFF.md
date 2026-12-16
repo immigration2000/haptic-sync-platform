@@ -30,7 +30,7 @@ pulse/HANDOFF.md 와 pulse/PROJECT_STATUS.md 먼저 읽고 맥락 파악해줘.
 
 ## 2. 작업 위치
 
-- **작업 폴더(= git 저장소):** `C:\Users\user\Documents\GitHub\haptic-sync-platform`
+- **작업 폴더(= git 저장소):** `C:\Users\Dev\Documents\GitHub\haptic-sync-platform` (2026-12-16 새 SSD)
   원격 `immigration2000/haptic-sync-platform` (private)
 - ⚠ **옛 사본이 아직 남아 있다:** `D:\Leeminsoo\Project\Website\IWeb\IRealverse-main\pulse`.
   삭제되지 않았으므로 **엉뚱한 쪽을 고치지 않도록 주의.** git 저장소는 `C:` 쪽이다.
@@ -39,7 +39,7 @@ pulse/HANDOFF.md 와 pulse/PROJECT_STATUS.md 먼저 읽고 맥락 파악해줘.
 
 ### AI 공유 노트 (필수 — 매 작업)
 PC(Claude Code)와 노트북(Codex)이 번갈아 작업한다.
-공유 노트: `C:\Users\user\AI_NOTES` (원격 `immigration2000/AI_NOTES`).
+공유 노트: `C:\Users\Dev\Documents\GitHub\AI_NOTES` (원격 `immigration2000/AI_NOTES`).
 **전체 작업 흐름과 규칙은 이 저장소 `CLAUDE.md`에 있다 — 작업 시작 전 반드시 볼 것.**
 특히 `RULES.md` R-1(폰 pkill 충돌) · R-4(T-Code 포맷)는 실제 사고 이력이다.
 
@@ -93,7 +93,7 @@ ssh -o StrictHostKeyChecking=no -p 8022 u0_a870@192.168.219.108 \
 ## 5. 로컬 테스트
 ```bash
 # PowerShell에서 기존 node 정리 후
-cd /c/Users/user/Documents/GitHub/haptic-sync-platform
+cd /c/Users/Dev/Documents/GitHub/haptic-sync-platform
 PORT=5502 node server/app.js     # Bash 도구로
 # health: curl http://localhost:5502/health
 ```
@@ -102,9 +102,8 @@ PORT=5502 node server/app.js     # Bash 도구로
 
 ## 6. 폰 배포 절차 (코드 변경 후)
 ```bash
-# 1) 변경 파일 tar로 전송 (예시)
-tar -cf - <파일들> | \
-  ssh -p 8022 u0_a870@192.168.219.108 "cd ~/pulse && tar -xf -"
+# 1) 변경 파일을 git blob 그대로 전송 (tar·git archive 금지 — CRLF. AI_NOTES RULES R-6)
+git show main:<path> | ssh -p 8022 u0_a870@192.168.219.108 "cat > ~/pulse/<path>"
 # 2) package.json 바뀌었으면: npm install --omit=optional --production
 # 3) 4번 절차로 재기동
 ```

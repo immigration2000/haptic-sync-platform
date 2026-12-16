@@ -10,7 +10,9 @@
 ---
 
 ## 0. 한 줄 요약
-- 작업 폴더(PC): `D:\Leeminsoo\Project\Website\IWeb\IRealverse-main\pulse`
+- 작업 폴더(PC) = git 저장소: `C:\Users\Dev\Documents\GitHub\haptic-sync-platform` (2026-12-16 새 SSD).
+  `D:\Leeminsoo\...\IRealverse-main\pulse` 는 옛 사본 — 고치지 말 것.
+- PC SSH 키: `C:\Users\Dev\.ssh\id_ed25519` (폰 `authorized_keys` 에 등록된 키)
 - 서버: 폰 Termux에서 `node server/app.js`, **포트 5501**
 - 외부 주소(고정·영구): **https://realhage.com** (Cloudflare named tunnel)
   - 옛 주소 `https://syncra.uk` 도 **같은 터널로 계속 동작** (2026-11-08 전환, 병행 운영 중)
@@ -100,13 +102,16 @@ ssh -p 8022 u0_a870@192.168.219.108 'ps -ef | grep -E "run syncra|4174" | grep -
 ---
 
 ## 4. 코드 변경 → 폰 배포 (핵심 패턴)
-PC에서 변경한 파일만 tar로 전송. **`data/`·`node_modules`는 절대 전송 금지**(폰 DB/세션 덮어쓰기 위험).
+PC에서 변경한 파일만 **git blob 그대로** 전송. **`data/`·`node_modules`는 절대 전송 금지**(폰 DB/세션 덮어쓰기 위험).
+⚠ 작업트리 tar·`git archive` 금지 — Windows autocrlf 가 CRLF 로 바꿔 보낸다 (AI_NOTES RULES R-6).
+배포 전 폰 파일과 git 이 같은지 md5 로 대조할 것(폰에서 직접 고친 파일이 있을 수 있다).
 ```bash
-# PC(Git Bash)에서 — 바뀐 파일 나열해서 전송
-tar -C "D:/Leeminsoo/Project/Website/IWeb/IRealverse-main/pulse" -cf - \
-    views/components/header.ejs public/css/components.css public/js/core/header.js \
-  | ssh -o StrictHostKeyChecking=no -p 8022 u0_a870@192.168.219.108 "cd ~/pulse && tar -xf -"
+# PC(Git Bash)에서 — 파일마다
+git show main:views/components/header.ejs \
+  | ssh -o StrictHostKeyChecking=no -p 8022 u0_a870@192.168.219.108 "cat > ~/pulse/views/components/header.ejs"
 ```
+- 참고(2026-12-16 대조): 폰의 옛 뷰·server 파일 25개는 예전 tar 배포 탓에 **CRLF** 라 md5 가 git 과 다르다.
+  CR 을 빼고 비교하면 전부 같다 — 드리프트 아님. 대조할 땐 양쪽 다 `tr -d '\r' | md5sum` 으로.
 - **뷰(.ejs)·정적(css/js)은 서버 재시작 불필요** (EJS는 매 요청 읽음, static은 파일 교체 즉시).
 - **server/ 코드(.js) 변경 시에만** 2번으로 서버 재기동.
 - **CSS/JS 변경 시 캐시버스트 필수**: static은 1일 캐시(maxAge:1d). `views/layout.ejs`의 `?v=...` 숫자를 올려라 (예: `components.css?v=mnav2` → `mnav3`). 안 그러면 브라우저가 옛 파일 씀.
