@@ -208,7 +208,7 @@
     const bctlRecvEl = $('bctl-recv'), bctlDevWarn = $('bctl-dev-warn');
     let bctl = { allow: false, holder: null, requests: [] }, bctlRecv = 0;
     function centerOwnDevice() {
-        if (Dev && Dev.isConnected) { try { Dev.send('L050I300'); } catch (_) {} }
+        if (Dev && Dev.isConnected) { try { Dev.send('L050I300 R050I300 R150I300 R250I300'); } catch (_) {} }   // 드라이버 idle 과 같은 4축 한 줄
     }
     function bctlRender(s) {
         const prevHolder = bctl.holder && bctl.holder.viewerId;
