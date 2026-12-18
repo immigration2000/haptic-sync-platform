@@ -96,6 +96,7 @@
         stopAutoCam();
         link.set(false);              // 통화가 끝나면 끈다 — 다음 상대에게 저절로 나가지 않게
         link.render();
+        if (devMoved) centerOwnDevice();   // 사용자가 움직인 통화였을 때만
     }
 
     let videoListLoaded = false;
@@ -395,7 +396,7 @@
                 const D = window.PulseDevice;
                 if (!D || !D.isConnected) return;
                 const n = D.sendRemote(text);
-                if (n) { devRecv += n; if (devRecvEl) devRecvEl.textContent = devRecv.toLocaleString(); }
+                if (n) { devMoved = true; devRecv += n; if (devRecvEl) devRecvEl.textContent = devRecv.toLocaleString(); }
                 return;
             }
             // 사용자가 보내는 메시지 — cowatch에서 영상 시간 동기용
@@ -449,12 +450,17 @@
     // 기본 ON. 끄면 그 즉시 사용자 명령을 버리고, 상대에게 ALLOW:0 을 보내 패널을 접게 한다.
     const allowDevEl = $('allow-dev'), devRecvEl = $('dev-recv-count');
     let allowDev = allowDevEl ? allowDevEl.checked : true;
-    let devRecv = 0;
+    let devRecv = 0, devMoved = false;      // devMoved: 사용자가 내 기기를 움직인 뒤 아직 가운데로 안 돌렸다
+    function centerOwnDevice() {
+        devMoved = false;
+        const D = window.PulseDevice;
+        if (D && D.isConnected) { try { D.send('L050I300 R050I300 R150I300 R250I300'); } catch (_) {} }   // 드라이버 idle 과 같은 4축 한 줄
+    }
     if (allowDevEl) allowDevEl.addEventListener('change', () => {
         allowDev = allowDevEl.checked;
         sendToPeers('ALLOW:' + (allowDev ? '1' : '0'));
         // 끄는 순간 기기를 안전 위치로 — 사용자가 밀어둔 위치에 머물지 않게
-        if (!allowDev) { const D = window.PulseDevice; if (D && D.isConnected) { try { D.send('L050I300'); } catch (_) {} } }
+        if (!allowDev) centerOwnDevice();
     });
 
     // ── 화면 배치 (반반 / 내 화면 크게 / 상대 화면 크게) ──
