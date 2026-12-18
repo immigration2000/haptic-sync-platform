@@ -17,6 +17,7 @@ const activeSessions = require('./active_sessions');
 const BCAST_LINE    = /^[LR][0-9]\d{1,4}(?:I\d{1,5})?(?:\s+[LR][0-9]\d{1,4}(?:I\d{1,5})?){0,5}$/;
 const BCAST_PER_SEC = 120;
 const BCAST_GRACE_MS = Number(process.env.BCAST_GRACE_MS) || 20000;   // 스트리머 재접속을 기다리는 시간
+const BCTL_MAX_REQ  = 30;      // 시청자 조종 요청 대기 인원 상한
 
 module.exports = (httpServer, sessionMiddleware) => {
     const io = new Server(httpServer, {
@@ -100,6 +101,7 @@ module.exports = (httpServer, sessionMiddleware) => {
     io.on('connection', (socket) => {
         let role = null;
         let rateAt = 0, rateN = 0;      // bcast-tcode 전송 횟수 제한
+        let ctlAt = 0, ctlN = 0;        // bctl-tcode(시청자 → 스트리머) 전송 횟수 제한
         let bjUserId = null;
 
         // 이벤트 등록은 반드시 on() 으로 — 형식이 깨진 요청(값 없음 등) 하나에 처리 중 예외가 나면
@@ -218,6 +220,7 @@ module.exports = (httpServer, sessionMiddleware) => {
                 s.leave(`broadcast-${userId}`);
                 s.broadcasterUserId = null;
                 s.viewers = null;
+                s.bctl = null;
                 s.emit('broadcast-taken');
                 resumed = true;
             }
@@ -226,9 +229,12 @@ module.exports = (httpServer, sessionMiddleware) => {
             socket.broadcasterName = name;
             socket.broadcastMode = mode;
             socket.viewers = new Set();
+            // 시청자 조종 — 방송(소켓)마다 새로 시작하고 **기본 꺼짐**. 재접속으로 이어받아도 다시 꺼진다.
+            socket.bctl = { allow: false, holder: null, req: new Set() };
             // is_online 은 통화 대기 상태다 — 공개 방송은 여기서 건드리지 않는다 (presence.js)
             io.to('broadcast-lobby').emit('broadcast-list-update', listBroadcasters());
             socket.emit('broadcast-ready', { mode });
+            bctlPush(socket);
             if (resumed) socket.to(`broadcast-${userId}`).emit('broadcast-resumed');   // 시청자가 다시 합류한다
         });
         on('broadcast-stop', () => endBroadcast(socket));
@@ -254,9 +260,11 @@ module.exports = (httpServer, sessionMiddleware) => {
                                           mode: bcaster.broadcastMode || 'video' });
             io.to(`broadcast-${broadcasterUserId}`).emit('viewer-count', { count: bcaster.viewers.size });
             bcaster.emit('viewer-count', { count: bcaster.viewers.size });
+            bctlSendViewer(bcaster, socket.id);
         });
 
         on('viewer-leave', () => {
+            bctlDrop(socket);
             if (socket.viewingRoom) { socket.leave(socket.viewingRoom); socket.viewingRoom = null; }
             const bcid = socket.broadcasterSocketId;
             const bcaster = bcid ? io.sockets.sockets.get(bcid) : null;
@@ -297,6 +305,46 @@ module.exports = (httpServer, sessionMiddleware) => {
             socket.to(`broadcast-${socket.broadcasterUserId}`).emit('bcast-tcode', { cmd: c });
         });
 
+        // ── 시청자 → 스트리머 기기 (2026-12-19) ──
+        // 스트리머가 '시청자 조종 허용'을 켜고(기본 꺼짐) 요청한 시청자 중 **한 명**을 골라야만 열린다.
+        // 기존 bcast-tcode(스트리머 → 시청자)는 그대로다. 명령은 그 스트리머 소켓 하나에게만 간다.
+        on('bctl-request', () => {
+            const bc = bctlOf(socket);
+            if (!bc || !bc.bctl.allow || bc.bctl.holder === socket.id) return;
+            if (bc.bctl.req.size >= BCTL_MAX_REQ && !bc.bctl.req.has(socket.id)) return;
+            bc.bctl.req.add(socket.id);
+            bctlPush(bc);
+        });
+        on('bctl-cancel', () => bctlDrop(socket));       // 요청 취소 · 조종 그만하기
+        on('bctl-allow', ({ on: want }) => {
+            const s = socket.bctl; if (!s || !socket.broadcasterUserId) return;
+            s.allow = !!want;
+            if (!s.allow) { s.holder = null; s.req.clear(); }
+            bctlPush(socket);
+        });
+        on('bctl-grant', ({ viewerId }) => {
+            const s = socket.bctl; if (!s || !s.allow) return;
+            if (!socket.viewers || !socket.viewers.has(viewerId)) return;   // 지금 내 방송을 보는 시청자만
+            s.holder = viewerId;
+            s.req.delete(viewerId);
+            bctlPush(socket);
+        });
+        on('bctl-revoke', () => {
+            const s = socket.bctl; if (!s || !s.holder) return;
+            s.holder = null;
+            bctlPush(socket);
+        });
+        on('bctl-tcode', ({ cmd }) => {
+            const bc = bctlOf(socket);
+            if (!bc || !bc.bctl.allow || bc.bctl.holder !== socket.id) return;
+            const c = String(cmd == null ? '' : cmd).trim();
+            if (c.length > 80 || !BCAST_LINE.test(c)) return;            // bcast-tcode 와 같은 규칙
+            const now = Date.now();
+            if (now - ctlAt >= 1000) { ctlAt = now; ctlN = 0; }
+            if (++ctlN > BCAST_PER_SEC) return;
+            bc.emit('bctl-tcode', { cmd: c });
+        });
+
         // ── 단일 disconnect 핸들러 (1:1 + broadcast 통합) ──
         on('disconnect', () => {
             // 1:1 페어 정리 (상대 BJ 복귀 포함)
@@ -311,6 +359,7 @@ module.exports = (httpServer, sessionMiddleware) => {
             busyBJs.delete(socket.id);
             // 시청자였으면 broadcaster에서 제거
             if (socket.broadcasterSocketId) {
+                bctlDrop(socket);
                 const bc = io.sockets.sockets.get(socket.broadcasterSocketId);
                 if (bc && bc.viewers) {
                     bc.viewers.delete(socket.id);
@@ -337,6 +386,7 @@ module.exports = (httpServer, sessionMiddleware) => {
         const room = `broadcast-${userId}`;
         socket.broadcasterUserId = null;
         socket.viewers = null;
+        socket.bctl = null;                 // 시청자 화면은 broadcast-paused 에서 조종을 접는다
         io.to(room).emit('broadcast-paused');
         io.to('broadcast-lobby').emit('broadcast-list-update', listBroadcasters());
         clearTimeout(graces.get(userId));
@@ -352,8 +402,48 @@ module.exports = (httpServer, sessionMiddleware) => {
             socket.leave(`broadcast-${socket.broadcasterUserId}`);
             socket.broadcasterUserId = null;
             socket.viewers = null;
+            socket.bctl = null;
             io.to('broadcast-lobby').emit('broadcast-list-update', listBroadcasters());
         }
+    }
+
+    // ── 시청자 조종 상태 ──
+    /** 이 시청자가 보고 있는 방송의 스트리머 소켓 (조종 상태가 있을 때만) */
+    function bctlOf(viewerSock) {
+        const bc = viewerSock.broadcasterSocketId && io.sockets.sockets.get(viewerSock.broadcasterSocketId);
+        return (bc && bc.broadcasterUserId && bc.bctl && bc.viewers && bc.viewers.has(viewerSock.id)) ? bc : null;
+    }
+    const nickOf = (id) => { const s = io.sockets.sockets.get(id); return (s && s.userNick) || '시청자'; };
+    /** 시청자 한 명에게 — 자기 요청·조종 여부만 알려준다 (다른 시청자의 소켓 id 는 주지 않는다) */
+    function bctlSendViewer(bc, vid) {
+        const s = bc && bc.bctl;
+        if (!s) return;
+        io.to(vid).emit('bctl-state', {
+            allow: s.allow, mine: s.holder === vid, requested: s.req.has(vid),
+            holderNick: s.holder ? nickOf(s.holder) : null,
+        });
+    }
+    /** 스트리머(요청 목록 포함)와 시청자 전원에게 현재 상태 */
+    function bctlPush(bc) {
+        const s = bc && bc.bctl;
+        if (!s) return;
+        if (s.holder && !(bc.viewers && bc.viewers.has(s.holder))) s.holder = null;   // 나간 사람
+        for (const id of s.req) if (!(bc.viewers && bc.viewers.has(id))) s.req.delete(id);
+        bc.emit('bctl-state', {
+            allow: s.allow,
+            holder: s.holder ? { viewerId: s.holder, nick: nickOf(s.holder) } : null,
+            requests: Array.from(s.req).map((id) => ({ viewerId: id, nick: nickOf(id) })),
+        });
+        for (const vid of bc.viewers || []) bctlSendViewer(bc, vid);
+    }
+    /** 시청자가 요청을 거두거나 나갔다 */
+    function bctlDrop(viewerSock) {
+        const bc = bctlOf(viewerSock);
+        if (!bc) return;
+        const s = bc.bctl;
+        const had = s.req.delete(viewerSock.id) || s.holder === viewerSock.id;
+        if (s.holder === viewerSock.id) s.holder = null;
+        if (had) bctlPush(bc);
     }
 
     function listBroadcasters() {

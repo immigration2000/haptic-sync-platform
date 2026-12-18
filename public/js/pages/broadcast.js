@@ -75,6 +75,13 @@
             appendChat('💎 후원', `${from} 님이 ${Number(amount).toLocaleString()} Ruby!` + (message ? ` — ${message}` : ''), Date.now());
         });
         socket.on('broadcast-ready', () => enableDeviceControl());
+        socket.on('bctl-state', bctlRender);
+        // 고른 시청자의 명령 → 내 기기. 서버가 조종권·형식을 확인했어도 원격 입력이므로 sendRemote 로 한 번 더 검증한다.
+        socket.on('bctl-tcode', ({ cmd }) => {
+            if (!bctl.allow || !bctl.holder || !Dev || !Dev.isConnected) return;
+            const n = Dev.sendRemote(cmd);
+            if (n) { bctlRecv += n; if (bctlRecvEl) bctlRecvEl.textContent = bctlRecv.toLocaleString(); }
+        });
     });
 
     btnStop.addEventListener('click', () => {
@@ -145,6 +152,7 @@
         broadcasting = true;
         if (typeof bsPlay !== 'undefined' && bsPlay) bsPlay.disabled = !scriptAxes;
         if (devPanel) { devPanel.style.opacity = '1'; devPanel.style.pointerEvents = 'auto'; }
+        if (bctlCard) { bctlCard.style.opacity = '1'; bctlCard.style.pointerEvents = 'auto'; }
         link.render();
     }
     const Dev = window.PulseDevice;   // 스트리머 본인 디바이스 (우상단에서 연결)
@@ -191,6 +199,51 @@
         ready: () => !!(broadcasting && socket && socket.connected),
         waitText: '송출을 시작하면 켤 수 있습니다',
     });
+
+    // ── 시청자 조종 (시청자 → 내 기기) ──────────────────────────
+    // 기본 꺼짐. 서버가 상태(허용·조종자·요청 목록)를 갖고, 여기서는 보여주고 고르기만 한다.
+    // 조종이 끝나는 순간(끄기·거두기·조종자 교체·나감) 내 기기는 가운데로 — 시청자가 밀어둔 위치에 머물지 않게.
+    const bctlCard = $('bctl-card'), bctlAllowEl = $('bctl-allow'), bctlBody = $('bctl-body');
+    const bctlHolderEl = $('bctl-holder'), bctlRevokeEl = $('bctl-revoke'), bctlReqsEl = $('bctl-reqs');
+    const bctlRecvEl = $('bctl-recv'), bctlDevWarn = $('bctl-dev-warn');
+    let bctl = { allow: false, holder: null, requests: [] }, bctlRecv = 0;
+    function centerOwnDevice() {
+        if (Dev && Dev.isConnected) { try { Dev.send('L050I300'); } catch (_) {} }
+    }
+    function bctlRender(s) {
+        const prevHolder = bctl.holder && bctl.holder.viewerId;
+        bctl = s || { allow: false, holder: null, requests: [] };
+        const nowHolder = bctl.holder && bctl.holder.viewerId;
+        if (prevHolder && prevHolder !== nowHolder) centerOwnDevice();
+        if (bctlAllowEl) bctlAllowEl.checked = !!bctl.allow;
+        if (bctlBody) bctlBody.classList.toggle('hidden', !bctl.allow);
+        if (bctlHolderEl) bctlHolderEl.textContent = bctl.holder ? bctl.holder.nick : '없음';
+        if (bctlRevokeEl) bctlRevokeEl.classList.toggle('hidden', !bctl.holder);
+        if (bctlReqsEl) {
+            bctlReqsEl.textContent = '';
+            if (!bctl.requests.length) bctlReqsEl.textContent = '아직 없음';
+            bctl.requests.forEach((r) => {
+                const row = document.createElement('div');
+                row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;';
+                const name = document.createElement('span');
+                name.textContent = r.nick;             // textContent — XSS 차단
+                const btn = document.createElement('button');
+                btn.type = 'button'; btn.className = 'btn btn-secondary btn-sm'; btn.textContent = '조종 맡기기';
+                btn.addEventListener('click', () => { if (socket) socket.emit('bctl-grant', { viewerId: r.viewerId }); });
+                row.append(name, btn);
+                bctlReqsEl.appendChild(row);
+            });
+        }
+        renderBctlDev();
+    }
+    function renderBctlDev() {
+        if (bctlDevWarn) bctlDevWarn.classList.toggle('hidden', !!(Dev && Dev.isConnected));
+    }
+    if (Dev) Dev.onChange(renderBctlDev);
+    if (bctlAllowEl) bctlAllowEl.addEventListener('change', () => {
+        if (socket) socket.emit('bctl-allow', { on: bctlAllowEl.checked });
+    });
+    if (bctlRevokeEl) bctlRevokeEl.addEventListener('click', () => { if (socket) socket.emit('bctl-revoke'); });
 
     // ── 스크립트 재생 ─────────────────────────────────────────
     // 슬라이더를 손으로 움직이는 대신 funscript가 값을 만든다.
@@ -297,6 +350,8 @@
         broadcasting = false;
         link.render();
         if (devPanel) { devPanel.style.opacity = '0.5'; devPanel.style.pointerEvents = 'none'; }
+        bctlRender(null);                 // 조종 중이었으면 내 기기를 가운데로
+        if (bctlCard) { bctlCard.style.opacity = '0.5'; bctlCard.style.pointerEvents = 'none'; }
         btnStart.classList.remove('hidden');
         btnStop.classList.add('hidden');
         bcStatus.textContent = '송출 종료';

@@ -40,6 +40,32 @@
                 <div id="w-dev-status" class="text-dim" style="font-size: 13px;">상단 메뉴에서 기기를 연결한 뒤 따라하기를 누르면 스트리머의 움직임을 따라갑니다.</div>
                 <%- include('../components/live_follow') %>
                 <div class="mono text-faint" style="font-size: 11px; margin-top: 8px;">스트리머 제어 수신 <span id="w-dev-recv">0</span> cmd</div>
+
+                <!-- 시청자 → 스트리머 기기 조종. 스트리머가 '시청자 조종 허용'을 켜야 보이고,
+                     요청한 시청자 중 스트리머가 고른 한 명만 슬라이더가 열린다. -->
+                <div id="wc-box" class="hidden" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-soft);">
+                    <div class="flex items-center" style="justify-content:space-between; gap:8px;">
+                        <strong style="font-size:12px;">🎮 스트리머 기기 조종</strong>
+                        <span id="wc-state" class="text-faint mono" style="font-size:11px;"></span>
+                    </div>
+                    <button type="button" id="wc-req" class="btn btn-secondary btn-sm" style="width:100%; margin-top:8px;">조종 요청</button>
+                    <div id="wc-panel" class="hidden" style="margin-top:10px;">
+                        <% [['L0','스트로크 ↑↓','#FF2D5E'],['R0','롤 ←→','#7B2DFF'],['R2','피치 W/S','#5EFFB0']].forEach(function (a) { %>
+                            <div style="margin-bottom:8px;">
+                                <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--tx-2);">
+                                    <span style="color:<%= a[2] %>; font-weight:700;"><%= a[0] %></span><span><%= a[1] %></span><span id="wc-<%= a[0] %>-v" class="mono">50</span>
+                                </div>
+                                <input type="range" id="wc-<%= a[0] %>" min="0" max="99" value="50" style="width:100%; accent-color:<%= a[2] %>;">
+                            </div>
+                        <% }) %>
+                        <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--tx-2); margin-top:6px;">
+                            <span>보간(속도)</span><span id="wc-interp-v" class="mono">100</span>
+                        </div>
+                        <input type="range" id="wc-interp" min="50" max="500" value="100" step="10" style="width:100%;">
+                        <div class="mono text-faint" style="font-size:11px; margin-top:6px;">보낸 명령 <span id="wc-sent">0</span> cmd</div>
+                    </div>
+                    <p class="text-faint" style="font-size:11px; margin:8px 0 0;">스트리머가 요청을 받아줘야 조종할 수 있고, 한 번에 한 명만 조종합니다. 스트리머는 언제든 조종권을 거둘 수 있습니다.</p>
+                </div>
             </div>
 
             <div class="panel panel-donate">
@@ -75,6 +101,7 @@ window.__WATCH__ = { bjUserId: <%= bj.id %>, bjName: "<%= bj.stage_name %>", myN
 <script src="/js/core/view_preset.js?v=1"></script>
 <script src="/js/core/live_link.js?v=1"></script>
 <script src="/js/core/live_link_ui.js?v=1"></script>
-<script src="/js/pages/watch.js?v=link2"></script>
+<script src="/js/core/axis_sender.js?v=1"></script>
+<script src="/js/pages/watch.js?v=bctl1"></script>
 <%# 시청자 표시 프리셋 — 받은 화면을 자기 화면에 맞게 보는 도구 (스트림은 안 건드린다) %>
 <script>window.PulseViewPreset && PulseViewPreset.attach(document.getElementById('bj-video'), { key: 'watch' });</script>

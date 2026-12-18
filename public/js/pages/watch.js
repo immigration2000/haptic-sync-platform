@@ -35,6 +35,54 @@
         follow.feed(cmd);        // 검증·속도 제한 후 Dev.sendRemote 로 나간다
     });
 
+    // ── 스트리머 기기 조종 (시청자 → 스트리머) ──
+    // 서버가 상태를 정한다(허용 여부 · 누가 조종 중인지). 여기서는 그대로 보여주고,
+    // 조종권이 나(mine)일 때만 보낸다. 송신은 1:1 통화와 같은 axis_sender(33ms 병합·변화율 제한).
+    const wcBox = $('wc-box'), wcState = $('wc-state'), wcReq = $('wc-req'), wcPanel = $('wc-panel');
+    const wcSent = $('wc-sent'), wcInterp = $('wc-interp');
+    const wcAxes = { L0: $('wc-L0'), R0: $('wc-R0'), R2: $('wc-R2') };
+    let wc = { allow: false, mine: false, requested: false, holderNick: null }, wcTx = null;
+    function wcEnsureTx() {
+        if (wcTx || !window.PulseAxisSender) return wcTx;
+        wcTx = window.PulseAxisSender.create({
+            send: (line) => {
+                if (!wc.mine || !socket.connected) return;
+                socket.emit('bctl-tcode', { cmd: line });
+                if (wcSent) wcSent.textContent = wcTx.sentCount.toLocaleString();
+            },
+            interp: wcInterp ? parseInt(wcInterp.value, 10) : 100,
+        });
+        return wcTx;
+    }
+    function wcRender(s) {
+        wc = s || { allow: false, mine: false, requested: false, holderNick: null };
+        if (!wcBox) return;
+        wcBox.classList.toggle('hidden', !wc.allow);
+        wcPanel.classList.toggle('hidden', !wc.mine);
+        if (!wc.mine && wcTx) { wcTx.stop(); wcTx = null; }
+        wcState.textContent = wc.mine ? '조종 중' : wc.requested ? '요청 보냄' : wc.holderNick ? (wc.holderNick + ' 님 조종 중') : '';
+        wcReq.textContent = wc.mine ? '조종 그만하기' : wc.requested ? '요청 취소' : '조종 요청';
+    }
+    if (wcReq) wcReq.addEventListener('click', () => {
+        socket.emit((wc.mine || wc.requested) ? 'bctl-cancel' : 'bctl-request');
+    });
+    Object.keys(wcAxes).forEach((k) => {
+        const el = wcAxes[k]; if (!el) return;
+        el.addEventListener('input', () => {
+            const v = parseInt(el.value, 10);
+            const lbl = $('wc-' + k + '-v'); if (lbl) lbl.textContent = v;
+            if (!wc.mine) return;
+            const tx = wcEnsureTx(); if (tx) tx.set(k, v);
+        });
+    });
+    if (wcInterp) wcInterp.addEventListener('input', () => {
+        const v = parseInt(wcInterp.value, 10);
+        const lbl = $('wc-interp-v'); if (lbl) lbl.textContent = v;
+        if (wcTx) wcTx.setInterp(v);
+    });
+    socket.on('bctl-state', wcRender);
+    socket.on('broadcast-paused', () => wcRender(null));    // 스트리머가 돌아오면 다시 꺼진 상태로 시작한다
+
     // ── 합류·재합류 ── 스트리머나 내 인터넷이 잠깐 끊겨도 이어서 본다
     const REJOIN_MS = 3000, REJOIN_MAX = 9;      // 서버가 스트리머를 기다리는 20초보다 조금 길게
     let joinedOnce = false, ended = false, rejoinN = 0, rejoinTimer = null, bcasterId = null;
@@ -55,6 +103,7 @@
     }
     socket.on('connect', join);
     socket.on('disconnect', () => {
+        wcRender(null);           // 서버에서 조종권도 풀린다
         if (!ended) stateEl.innerHTML = '<span style="color: var(--c-yellow);">● 연결이 끊겨 다시 연결하는 중…</span>';
     });
     socket.on('broadcast-paused', () => {
@@ -185,6 +234,7 @@
         ended = true;
         clearTimeout(rejoinTimer);
         follow.stop();
+        wcRender(null);
         dropPeer();
         socket.emit('viewer-leave');
         socket.disconnect();

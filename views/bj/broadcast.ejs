@@ -76,6 +76,28 @@
                 <div id="viewer-list" style="font-family: var(--font-mono); font-size: 11px; color: var(--tx-2);">없음</div>
             </div>
 
+            <!-- 시청자 → 내 기기 조종. 기본 꺼짐. 켜면 시청자가 요청하고, 내가 한 명을 골라야 움직인다. -->
+            <div class="card card-body mb-4" id="bctl-card" style="opacity:0.5; pointer-events:none;">
+                <div class="flex items-center gap-2" style="justify-content:space-between; padding:8px 10px; background:var(--bg-2); border-radius:8px;">
+                    <div>
+                        <div style="font-size:12px; font-weight:600;">🎮 시청자 조종 허용</div>
+                        <div class="text-faint" style="font-size:11px;">고른 시청자 한 명이 내 기기를 움직입니다 · 수신 <span id="bctl-recv" class="mono">0</span> cmd</div>
+                    </div>
+                    <label class="sw-row" style="margin:0; cursor:pointer;">
+                        <input type="checkbox" class="sw" id="bctl-allow">
+                    </label>
+                </div>
+                <div id="bctl-body" class="hidden" style="margin-top:10px; font-size:12px;">
+                    <div class="flex items-center gap-2" style="justify-content:space-between;">
+                        <span>조종 중: <strong id="bctl-holder">없음</strong></span>
+                        <button type="button" id="bctl-revoke" class="btn btn-ghost btn-sm hidden">거두기</button>
+                    </div>
+                    <div class="text-faint" style="font-size:11px; margin:10px 0 4px;">요청한 시청자</div>
+                    <div id="bctl-reqs" class="text-faint" style="font-size:11px;">아직 없음</div>
+                    <p id="bctl-dev-warn" class="text-faint" style="font-size:11px; margin:8px 0 0;">💡 우상단에서 내 기기를 연결해야 시청자 조종이 기기에 전달됩니다.</p>
+                </div>
+            </div>
+
             <div class="card card-body" id="bcast-device" style="opacity:0.5; pointer-events:none;">
                 <div class="panel-title">디바이스 제어 (시청자 전원)</div>
                 <p class="text-faint" style="font-size:11px; margin-bottom:6px;">송출 시작 후 활성화. 슬라이더·방향키로 시청자들의 디바이스를 동시에 제어합니다.</p>
@@ -127,4 +149,4 @@ window.__BROADCAST__ = { userId: <%= user.id %>, name: "<%= profile.stage_name %
 <script src="/js/vendor/simple-peer.min.js"></script>
 <script src="/js/core/live_link.js?v=1"></script>
 <script src="/js/core/live_link_ui.js?v=1"></script>
-<script src="/js/pages/broadcast.js?v=link3"></script>
+<script src="/js/pages/broadcast.js?v=bctl1"></script>
