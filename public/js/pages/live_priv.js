@@ -30,6 +30,11 @@
     // ── 따라하기 — 켜야만 스트리머 신호로 내 기기가 움직인다 ──
     const follow = window.PulseLiveUI.createFollow();
 
+    // ── 스트리머 기기 조종 — 스트리머가 허용(ALLOW:1)하면 패널이 열린다 ──
+    const control = window.PulseLiveControl.create({
+        send: (line) => { if (peer && peer.connected) peer.send(line); },
+    });
+
     const AUDIO = { echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1 };
     let socket = io();
     let peer = null;
@@ -94,6 +99,7 @@
         peer.on('data', (chunk) => {
             const text = chunk.toString();
             for (const line of text.split('\n')) {
+                if (control.feed(line)) continue;
                 if (follow.feed(line)) recvEl.textContent = follow.recv.toLocaleString() + ' cmd';
             }
         });
@@ -148,6 +154,7 @@
     function endCall(remote) {
         if (ending) return; ending = true;
         follow.stop();
+        control.stop();
         if (session)     { try { session.destroy(); } catch (_) {} session = null; }
         if (peer)        { try { peer.destroy(); } catch (_) {} peer = null; }
         if (micStream)   { for (const t of micStream.getTracks()) t.stop(); micStream = null; }

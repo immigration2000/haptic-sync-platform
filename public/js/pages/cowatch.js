@@ -51,6 +51,11 @@
         onToggle: (on) => { if (on && mode !== 'manual') setMode('manual'); },
     });
 
+    // ── 스트리머 기기 조종 — 스트리머가 허용(ALLOW:1)하면 패널이 열린다 ──
+    const control = window.PulseLiveControl.create({
+        send: (line) => { if (peer && peer.connected) peer.send(line); },
+    });
+
     intensitySlider.addEventListener('input', () => {
         intensity = parseInt(intensitySlider.value, 10) / 100;
         intensityValue.textContent = intensitySlider.value + '%';
@@ -157,6 +162,7 @@
             const text = chunk.toString();
             // BJ가 보낸 명령 — manual 모드 + 따라하기를 켰을 때만 디바이스에 전달 (검증은 follow)
             for (const line of text.split('\n')) {
+                if (control.feed(line)) continue;
                 if (mode === 'manual' && follow.feed(line)) recvEl.textContent = follow.recv.toLocaleString() + ' cmd';
             }
         });
@@ -191,6 +197,7 @@
         if (ending) return; ending = true;
         if (engine) { try { engine.stop(); } catch (_) {} }
         follow.stop();
+        control.stop();
         if (session)     { try { session.destroy(); } catch (_) {} session = null; }
         if (peer)        { try { peer.destroy(); } catch (_) {} peer = null; }
         if (micStream)   { for (const t of micStream.getTracks()) t.stop(); micStream = null; }

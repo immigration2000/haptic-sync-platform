@@ -1,0 +1,20 @@
+<%# 스트리머 기기 조종 — 스트리머가 '사용자 제어 허용'을 켜 둔 동안만 보인다 (동작: js/core/live_control.js) %>
+<div id="ctl-panel" class="hidden" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-soft);">
+    <div class="flex items-center" style="justify-content:space-between; gap:8px; margin-bottom:8px;">
+        <strong style="font-size:12px;">🎮 스트리머 기기 조종</strong>
+        <span class="text-faint mono" style="font-size:11px;">보낸 명령 <span id="ctl-sent">0</span></span>
+    </div>
+    <% [['L0','스트로크 ↑↓','#FF2D5E'],['R0','롤 ←→','#7B2DFF'],['R2','피치 W/S','#5EFFB0']].forEach(function (a) { %>
+        <div style="margin-bottom:8px;">
+            <label for="ctl-<%= a[0] %>" style="display:flex; justify-content:space-between; font-size:11px; color:var(--tx-2);">
+                <span style="color:<%= a[2] %>; font-weight:700;"><%= a[0] %></span><span><%= a[1] %></span><span id="ctl-<%= a[0] %>-v" class="mono">50</span>
+            </label>
+            <input type="range" id="ctl-<%= a[0] %>" min="0" max="99" value="50" autocomplete="off" style="width:100%; accent-color:<%= a[2] %>;">
+        </div>
+    <% }) %>
+    <label for="ctl-interp" style="display:flex; justify-content:space-between; font-size:11px; color:var(--tx-2); margin-top:6px;">
+        <span>보간(속도)</span><span id="ctl-interp-v" class="mono">100</span>
+    </label>
+    <input type="range" id="ctl-interp" min="50" max="500" value="100" step="10" autocomplete="off" style="width:100%;">
+    <p class="text-faint" style="font-size:11px; margin:8px 0 0;">스트리머가 연결한 기기가 움직입니다. 스트리머가 허용을 끄면 이 패널은 사라집니다.</p>
+</div>
