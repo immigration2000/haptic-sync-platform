@@ -80,6 +80,11 @@
         const lbl = $('wc-interp-v'); if (lbl) lbl.textContent = v;
         if (wcTx) wcTx.setInterp(v);
     });
+    // 폰으로 조작 — 조종권이 나일 때만. 슬라이더와 같은 bctl-tcode 로 나간다
+    const motion = window.PulseLiveMotion.create({
+        send: (line) => socket.emit('bctl-tcode', { cmd: line }),
+        block: () => !socket.connected ? '연결되면 켤 수 있습니다' : !wc.mine ? '조종권이 없습니다' : '',
+    });
     socket.on('bctl-state', wcRender);
     socket.on('broadcast-paused', () => wcRender(null));    // 스트리머가 돌아오면 다시 꺼진 상태로 시작한다
 
@@ -234,6 +239,7 @@
         ended = true;
         clearTimeout(rejoinTimer);
         follow.stop();
+        motion.stop();
         wcRender(null);
         dropPeer();
         socket.emit('viewer-leave');

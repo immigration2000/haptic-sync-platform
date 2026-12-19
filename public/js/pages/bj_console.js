@@ -57,16 +57,27 @@
 
     // ── 내 기기 신호 보내기 (입력 기기 → 통화 상대) ──
     // 상대가 받는 형식은 슬라이더와 같다. 회선이 막히면 쌓지 않고 버린다(지나간 위치는 쓸모없다).
+    function sendSignal(cmd) {
+        for (const { peer, dataReady } of peers.values()) {
+            if (dataReady && !(peer.bufferSize > 2048)) { try { peer.send(cmd); } catch (_) {} }
+        }
+    }
     const link = window.PulseLiveUI.createSend({
-        send: (cmd) => {
-            for (const { peer, dataReady } of peers.values()) {
-                if (dataReady && !(peer.bufferSize > 2048)) { try { peer.send(cmd); } catch (_) {} }
-            }
-        },
+        send: sendSignal,
         ready: () => Array.from(peers.values()).some((e) => e.dataReady),
         waitText: '통화가 연결되면 켤 수 있습니다',
-        hint: () => (sessMode === 'video' && sessCtrlSrc === 'script')
-            ? '지금은 영상 스크립트가 움직입니다 — 세션 컨트롤에서 "내가 직접"을 누르세요' : '',
+        hint: scriptHint,
+    });
+    function scriptHint() {
+        return (sessMode === 'video' && sessCtrlSrc === 'script')
+            ? '지금은 영상 스크립트가 움직입니다 — 세션 컨트롤에서 "내가 직접"을 누르세요' : '';
+    }
+    // 폰으로 조작 — 폰 센서 → '따라하기'를 켠 통화 상대
+    const motion = window.PulseLiveMotion.create({
+        send: sendSignal,
+        block: () => !Array.from(peers.values()).some((e) => e.dataReady) ? '통화가 연결되면 켤 수 있습니다'
+                   : link.on ? '내 기기 신호를 보내는 중입니다 — 먼저 중지하세요' : '',
+        hint: scriptHint,
     });
 
     // ── 세션 컨트롤 (모드/영상/제어소스) ──
@@ -94,6 +105,7 @@
         sessCtrl.style.opacity = '0.5';
         sessCtrl.style.pointerEvents = 'none';
         stopAutoCam();
+        motion.stop();
         link.set(false);              // 통화가 끝나면 끈다 — 다음 상대에게 저절로 나가지 않게
         link.render();
         if (devMoved) centerOwnDevice();   // 사용자가 움직인 통화였을 때만

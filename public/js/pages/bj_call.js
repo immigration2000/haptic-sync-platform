@@ -306,6 +306,12 @@
         const tx = ensureTx(); if (tx) tx.set(k, v);
     });
 
+    // ── 폰으로 조작 — 폰 센서 → 스트리머 기기 (허용됐을 때만) ──
+    const motion = window.PulseLiveMotion.create({
+        send: (line) => { if (peer && peer.connected) peer.send(line); },
+        block: () => !(peer && peer.connected) ? '연결되면 켤 수 있습니다' : !ctlAllowed ? '스트리머가 조종을 껐습니다' : '',
+    });
+
     // ── 내 카메라 → 스트리머 ──
     // 마이크와 **다른 스트림**으로 보낸다. 같은 스트림에 트랙을 얹으면 스트리머 쪽에서
     // 이미 Audio 요소에 물린 스트림이라 영상이 안 보인다. 별도 스트림이면 'stream' 이벤트가
@@ -429,6 +435,7 @@
         if (ending) return; ending = true;
         stopFsEngine();
         follow.stop();
+        motion.stop();
         if (session)     { try { session.destroy(); } catch (_) {} session = null; }
         if (peer)        { try { peer.destroy(); } catch (_) {} peer = null; }
         if (micStream)   { for (const t of micStream.getTracks()) t.stop(); micStream = null; }

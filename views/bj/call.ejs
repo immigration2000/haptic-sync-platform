@@ -125,6 +125,7 @@
                         <span>보간(속도)</span><span id="ctl-interp-v" class="mono">100</span>
                     </div>
                     <input type="range" id="ctl-interp" min="50" max="500" value="100" step="10" style="width:100%;">
+                    <%- include('../components/live_motion') %>
                     <p class="text-faint" style="font-size:11px; margin:8px 0 0;">스트리머가 연결한 기기가 움직입니다. 스트리머가 허용을 끄면 이 패널은 사라집니다.</p>
                 </div>
             </div>
@@ -184,5 +185,7 @@ window.__BJ_CALL__ = {
 <script src="/js/core/view_preset.js?v=1"></script>
 <script src="/js/core/live_link.js?v=1"></script>
 <script src="/js/core/live_link_ui.js?v=1"></script>
-<script src="/js/pages/bj_call.js?v=link3"></script>
+<script src="/js/core/motion_ctl.js?v=1"></script>
+<script src="/js/core/live_motion.js?v=1"></script>
+<script src="/js/pages/bj_call.js?v=motion1"></script>
 <script>window.PulseViewPreset && PulseViewPreset.attach(document.getElementById('session-video'), { key: 'call' });</script>

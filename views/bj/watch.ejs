@@ -62,6 +62,7 @@
                             <span>보간(속도)</span><span id="wc-interp-v" class="mono">100</span>
                         </div>
                         <input type="range" id="wc-interp" min="50" max="500" value="100" step="10" style="width:100%;">
+                        <%- include('../components/live_motion') %>
                         <div class="mono text-faint" style="font-size:11px; margin-top:6px;">보낸 명령 <span id="wc-sent">0</span> cmd</div>
                     </div>
                     <p class="text-faint" style="font-size:11px; margin:8px 0 0;">스트리머가 요청을 받아줘야 조종할 수 있고, 한 번에 한 명만 조종합니다. 스트리머는 언제든 조종권을 거둘 수 있습니다.</p>
@@ -102,6 +103,8 @@ window.__WATCH__ = { bjUserId: <%= bj.id %>, bjName: "<%= bj.stage_name %>", myN
 <script src="/js/core/live_link.js?v=1"></script>
 <script src="/js/core/live_link_ui.js?v=1"></script>
 <script src="/js/core/axis_sender.js?v=1"></script>
-<script src="/js/pages/watch.js?v=bctl1"></script>
+<script src="/js/core/motion_ctl.js?v=1"></script>
+<script src="/js/core/live_motion.js?v=1"></script>
+<script src="/js/pages/watch.js?v=motion1"></script>
 <%# 시청자 표시 프리셋 — 받은 화면을 자기 화면에 맞게 보는 도구 (스트림은 안 건드린다) %>
 <script>window.PulseViewPreset && PulseViewPreset.attach(document.getElementById('bj-video'), { key: 'watch' });</script>

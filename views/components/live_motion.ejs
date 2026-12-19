@@ -1,0 +1,8 @@
+<%# 폰으로 상대 기기 조작 — 센서가 있는 폰에서만 보인다 (동작: js/core/live_motion.js) %>
+<div id="lm-box" class="hidden" style="margin:12px 0; padding:10px; border:1px solid var(--border-soft); border-radius:8px;">
+    <button type="button" id="lm-toggle" class="btn btn-sm btn-primary" style="width:100%; min-height:44px;" disabled>📱 폰으로 상대 기기 조작</button>
+    <button type="button" id="lm-zero" class="btn btn-sm btn-ghost hidden" style="width:100%; min-height:44px; margin-top:8px;">⟳ 지금 자세를 가운데로</button>
+    <div id="lm-state" class="text-dim" style="font-size:12px; margin-top:6px; min-height:17px;" role="status"></div>
+    <label style="display:flex; justify-content:space-between; font-size:12px; margin-top:8px;" for="lm-power"><span>움직임 크기</span><span id="lm-power-v" class="mono">30%</span></label>
+    <input type="range" id="lm-power" min="10" max="100" step="5" value="30" autocomplete="off" style="width:100%;">
+</div>

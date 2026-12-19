@@ -496,7 +496,12 @@ MiraPlay AiO 'Gesture Sync' Auto 모드를 웹으로 옮긴 1단계. 주소 `/su
 - 로직 `public/js/core/motion_ctl.js`(테스트 `scripts/test_motion_ctl.mjs`), 화면 `public/js/pages/motion.js`.
 - 전송은 `PulseAxisSender`(30Hz·초당 200 이동 제한) → `PulseDevice.send`. 새 전송 경로·새 T-Code 없음.
 - 즉시 정지(DSTOP): 정지 버튼 · 화면 숨김 · 화면 떠남 · 기기 끊김 · 센서 0.6초 무응답. 저절로 재개하지 않는다.
-- 아이폰은 센서는 읽히지만 기기 연결이 안 된다 → 2단계(통화·방송 '신호 보내기'에 연결)에서 리모컨으로 쓴다.
+- 아이폰은 센서는 읽히지만 기기 연결이 안 된다 → 2단계에서 리모컨으로 쓴다.
+- **2단계 — 통화·방송 상대의 기기 조작 (2026-12-19, 배포 전 · 실제 폰·실기기 미검증):** `public/js/core/live_motion.js` + `views/components/live_motion.ejs`. 본인 기기 연결은 필요 없다.
+  - 이용자 → 스트리머: 통화·함께보기·비공개('사용자 제어 허용'이 켜졌을 때), 공개 방송(조종권을 받은 한 명, `bctl-tcode`). 스트리머 → 이용자: 콘솔·방송 송출('따라하기'를 켠 상대에게만).
+  - 나가는 줄은 슬라이더와 같은 축 위치 명령 — **신호 형식(계약)·서버 변경 없음.** 크기·감도·축 설정은 `/support/motion` 과 같은 저장값(`pulse_motion_cfg`).
+  - 터치 기기에서만 보인다. 멈춤: 버튼·화면 숨김·화면 떠남·센서 0.6초 무응답·허용이나 조종권이 없어짐·통화/방송 종료. 상대 기기는 가운데로. 저절로 재개하지 않는다.
+  - 스트리머가 '내 기기 신호 보내기'를 켜면 폰 조작은 멈춘다(같은 상대에게 두 신호가 섞이지 않게). 슬라이더·키보드와는 막지 않는다.
 
 ## 7. 주요 트러블슈팅 기록
 
@@ -507,6 +512,7 @@ MiraPlay AiO 'Gesture Sync' Auto 모드를 웹으로 옮긴 1단계. 주소 `/su
 | `pkill -f "node server/app"`가 SSH 세션까지 종료 | `'server/app.js'` 패턴 사용 |
 | nohup이 SSH 종료 시 같이 죽음 | `setsid` 완전 분리 |
 | 새 SSD 로 옮긴 SSH 키가 `Load key ...: Permission denied` (2026-12-16) | 옛 SSD 에서 관리자 권한으로 복사하며 상속을 끊어 **파일 ACL 이 비었다**. `icacls <파일> /grant:r PC\Dev:F SYSTEM:F Administrators:F` — 본인·SYSTEM·관리자만. 키 `C:\Users\Dev\.ssh\id_ed25519` |
+| **PC 로컬 서버**에서 JS 파일이 가끔 500 → `SimplePeer is not defined` 등으로 화면이 반쯤 죽는다 (2026-12-19) | 한 화면의 동시 요청이 세션 파일을 같이 쓰다 Windows 에서 `EPERM rename` 이 난다. 폰 서버 로그에는 0건 — 로컬에서만 새로고침으로 넘긴다 |
 | 결제 팝업 항상 표시 + 확인버튼 무반응 | `.ps-modal-backdrop[hidden]{display:none!important}` |
 | 재연결 시 오프라인 표시 | 시그널링 available/busy 모델 재작성 + 풀 복귀 |
 | 업로드 http 000 (행) | Windows curl이 Git Bash `/tmp` 경로 못읽음 → 절대경로로 해결 (코드 정상) |

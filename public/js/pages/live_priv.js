@@ -35,6 +35,12 @@
         send: (line) => { if (peer && peer.connected) peer.send(line); },
     });
 
+    // ── 폰으로 조작 — 폰 센서 → 스트리머 기기 (허용됐을 때만) ──
+    const motion = window.PulseLiveMotion.create({
+        send: (line) => { if (peer && peer.connected) peer.send(line); },
+        block: () => !(peer && peer.connected) ? '연결되면 켤 수 있습니다' : !control.allowed ? '스트리머가 조종을 껐습니다' : '',
+    });
+
     const AUDIO = { echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1 };
     let socket = io();
     let peer = null;
@@ -154,6 +160,7 @@
     function endCall(remote) {
         if (ending) return; ending = true;
         follow.stop();
+        motion.stop();
         control.stop();
         if (session)     { try { session.destroy(); } catch (_) {} session = null; }
         if (peer)        { try { peer.destroy(); } catch (_) {} peer = null; }

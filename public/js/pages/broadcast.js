@@ -85,6 +85,7 @@
     });
 
     btnStop.addEventListener('click', () => {
+        motion.stop();
         link.set(false);                  // 중앙 복귀 신호는 방송을 끝내기 전에 보내야 시청자에게 간다
         if (socket) socket.emit('broadcast-stop');
         cleanup();
@@ -198,6 +199,12 @@
         send: (cmd) => { socket.emit('bcast-tcode', { cmd }); logCmd(cmd); },
         ready: () => !!(broadcasting && socket && socket.connected),
         waitText: '송출을 시작하면 켤 수 있습니다',
+    });
+    // 폰으로 조작 — 폰 센서 → '따라하기'를 켠 시청자 전원
+    const motion = window.PulseLiveMotion.create({
+        send: (cmd) => { socket.emit('bcast-tcode', { cmd }); logCmd(cmd); },
+        block: () => !(broadcasting && socket && socket.connected) ? '송출을 시작하면 켤 수 있습니다'
+                   : link.on ? '내 기기 신호를 보내는 중입니다 — 먼저 중지하세요' : '',
     });
 
     // ── 시청자 조종 (시청자 → 내 기기) ──────────────────────────
@@ -338,6 +345,7 @@
 
     function cleanup() {
         stopScript();                     // 송출을 끊으면 스크립트도 멈춘다
+        motion.stop();
         link.set(false);
         dropPeers();
         if (stream) for (const t of stream.getTracks()) t.stop();
